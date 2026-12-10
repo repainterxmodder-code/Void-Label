@@ -1,0 +1,1899 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getFirestore,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// ============================================================================
+// FIREBASE CONFIGURATION (Synced with app/google-services.json & strings.xml)
+// ============================================================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyB4h_wxOQIPrNF9oSP6C0tUB72gXQ9y_1c",
+  authDomain: "gen-lang-client-0124116212.firebaseapp.com",
+  projectId: "gen-lang-client-0124116212",
+  storageBucket: "gen-lang-client-0124116212.firebasestorage.app",
+  messagingSenderId: "858013198367",
+  appId: "1:858013198367:web:voidlabeladmin"
+};
+
+const FIRESTORE_DATABASE_ID =
+  "ai-studio-android-thevoidl-f914b57e-53ac-4c67-90c9-71488433c757";
+const DESIGNATED_OWNER_EMAIL = "randomguyxd26@gmail.com";
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+
+// ============================================================================
+// QIKINK MANUFACTURER SIZE SPEC PRESETS & DEFAULT SEED CATALOG
+// ============================================================================
+const QIKINK_PRESETS = {
+  REGULAR_TEE: {
+    label: "Qikink Regular T-shirt",
+    fitType: "Regular Fit",
+    fitNote:
+      "Classic Indian round-neck cut. Take your true size for a clean shoulder line, or size up one for a looser drape.",
+    sourceLabel: "Source: Qikink Official Unisex T-shirt Spec (±0.5\" tolerance)",
+    rows: [
+      { size: "XS", chestIn: "36\"", shoulderIn: "16\"", lengthIn: "25\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "S", chestIn: "38\"", shoulderIn: "17\"", lengthIn: "26\"", sleeveIn: "7.5\"", waistIn: "", outseamIn: "" },
+      { size: "M", chestIn: "40\"", shoulderIn: "18\"", lengthIn: "26.5\"", sleeveIn: "8\"", waistIn: "", outseamIn: "" },
+      { size: "L", chestIn: "42\"", shoulderIn: "19\"", lengthIn: "27\"", sleeveIn: "8.5\"", waistIn: "", outseamIn: "" },
+      { size: "XL", chestIn: "44\"", shoulderIn: "20\"", lengthIn: "27.5\"", sleeveIn: "9\"", waistIn: "", outseamIn: "" },
+      { size: "XXL", chestIn: "46\"", shoulderIn: "21\"", lengthIn: "28\"", sleeveIn: "9.5\"", waistIn: "", outseamIn: "" },
+      { size: "3XL", chestIn: "48\"", shoulderIn: "", lengthIn: "28.5\"", sleeveIn: "10\"", waistIn: "", outseamIn: "" }
+    ]
+  },
+  OVERSIZED_TEE: {
+    label: "Qikink Oversized T-shirt",
+    fitType: "Oversized Fit",
+    fitNote:
+      "Dropped-shoulder boxy streetwear cut with generous chest width and elongated half-sleeves. Take your true size for the intended oversized silhouette.",
+    sourceLabel: "Source: Qikink Official Unisex Oversized T-shirt Spec (±0.5\" tolerance)",
+    rows: [
+      { size: "XS", chestIn: "40\"", shoulderIn: "18\"", lengthIn: "27\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "S", chestIn: "42\"", shoulderIn: "19\"", lengthIn: "28\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "M", chestIn: "44\"", shoulderIn: "20\"", lengthIn: "29\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "L", chestIn: "46\"", shoulderIn: "21\"", lengthIn: "30\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "XL", chestIn: "48\"", shoulderIn: "22\"", lengthIn: "31\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "XXL", chestIn: "50\"", shoulderIn: "23\"", lengthIn: "32\"", sleeveIn: "", waistIn: "", outseamIn: "" }
+    ]
+  },
+  OVERSIZED_HOODIE: {
+    label: "Qikink Oversized Hoodie",
+    fitType: "Oversized Fit",
+    fitNote:
+      "Heavyweight drop-shoulder hoodie cut for a roomy torso and structured hood drape. Shoulder width is integrated into the drop-shoulder pattern.",
+    sourceLabel: "Source: Qikink Official Oversized Hoodie Spec (±0.5\" tolerance)",
+    rows: [
+      { size: "S", chestIn: "40\"", shoulderIn: "", lengthIn: "27\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "M", chestIn: "42\"", shoulderIn: "", lengthIn: "28\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "L", chestIn: "44\"", shoulderIn: "", lengthIn: "29\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "XL", chestIn: "46\"", shoulderIn: "", lengthIn: "30\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "XXL", chestIn: "48\"", shoulderIn: "", lengthIn: "31\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "3XL", chestIn: "50\"", shoulderIn: "", lengthIn: "32\"", sleeveIn: "", waistIn: "", outseamIn: "" }
+    ]
+  },
+  UNISEX_SWEATSHIRT: {
+    label: "Qikink Unisex Sweatshirt",
+    fitType: "Relaxed Fit",
+    fitNote:
+      "Structured crewneck fleece sweatshirt with ribbed cuffs and hem. True to size for a relaxed everyday silhouette; size up for a boxier layer.",
+    sourceLabel: "Source: Qikink Official Unisex Sweatshirt Spec (±0.5\" tolerance)",
+    rows: [
+      { size: "XS", chestIn: "38\"", shoulderIn: "", lengthIn: "25\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "S", chestIn: "40\"", shoulderIn: "", lengthIn: "26\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "M", chestIn: "42\"", shoulderIn: "", lengthIn: "27\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "L", chestIn: "44\"", shoulderIn: "", lengthIn: "28\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "XL", chestIn: "46\"", shoulderIn: "", lengthIn: "29\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "XXL", chestIn: "48\"", shoulderIn: "", lengthIn: "30\"", sleeveIn: "", waistIn: "", outseamIn: "" },
+      { size: "3XL", chestIn: "50\"", shoulderIn: "", lengthIn: "31\"", sleeveIn: "", waistIn: "", outseamIn: "" }
+    ]
+  },
+  JOGGERS_PANTS: {
+    label: "Qikink Unisex Joggers / Bottoms",
+    fitType: "Relaxed Fit",
+    fitNote:
+      "Sized by relaxed garment waist and full outseam length. Drawcord waistband accommodates subtle waist adjustment.",
+    sourceLabel: "Source: Qikink Official Unisex Joggers Spec (±0.5\" tolerance)",
+    rows: [
+      { size: "S", chestIn: "", shoulderIn: "", lengthIn: "", sleeveIn: "", waistIn: "30\"", outseamIn: "38\"" },
+      { size: "M", chestIn: "", shoulderIn: "", lengthIn: "", sleeveIn: "", waistIn: "32\"", outseamIn: "38\"" },
+      { size: "L", chestIn: "", shoulderIn: "", lengthIn: "", sleeveIn: "", waistIn: "34\"", outseamIn: "40\"" },
+      { size: "XL", chestIn: "", shoulderIn: "", lengthIn: "", sleeveIn: "", waistIn: "36\"", outseamIn: "41\"" },
+      { size: "XXL", chestIn: "", shoulderIn: "", lengthIn: "", sleeveIn: "", waistIn: "38\"", outseamIn: "42\"" }
+    ]
+  },
+  VARSITY_JACKET: {
+    label: "Qikink Varsity Outerwear Jacket",
+    fitType: "Relaxed Layering Fit",
+    fitNote: "Cut with room across the chest and sleeves for layering over tees or midweight sweatshirts.",
+    sourceLabel: "Source: Qikink Official Varsity Jacket Spec (±0.5\" tolerance)",
+    rows: [
+      { size: "XS", chestIn: "38\"", shoulderIn: "17\"", lengthIn: "25\"", sleeveIn: "21.5\"", waistIn: "", outseamIn: "" },
+      { size: "S", chestIn: "40\"", shoulderIn: "18\"", lengthIn: "26\"", sleeveIn: "22.5\"", waistIn: "", outseamIn: "" },
+      { size: "M", chestIn: "42\"", shoulderIn: "19\"", lengthIn: "27\"", sleeveIn: "23.5\"", waistIn: "", outseamIn: "" },
+      { size: "L", chestIn: "44\"", shoulderIn: "20\"", lengthIn: "28\"", sleeveIn: "24.5\"", waistIn: "", outseamIn: "" },
+      { size: "XL", chestIn: "46\"", shoulderIn: "21\"", lengthIn: "29\"", sleeveIn: "25.5\"", waistIn: "", outseamIn: "" },
+      { size: "XXL", chestIn: "48\"", shoulderIn: "22\"", lengthIn: "30\"", sleeveIn: "26.5\"", waistIn: "", outseamIn: "" },
+      { size: "3XL", chestIn: "50\"", shoulderIn: "23\"", lengthIn: "31\"", sleeveIn: "27.5\"", waistIn: "", outseamIn: "" }
+    ]
+  }
+};
+
+const DEFAULT_CONFIG = {
+  announcementText: "AW26 DROP LIVE · BUILT FOR THE UNSEEN · COMPLIMENTARY SHIPPING OVER ₹2,999",
+  announcementActive: true,
+  heroHeadline: "BUILT FOR THE UNSEEN.",
+  heroSubheadline: "Streetwear without boundaries.",
+  storyHeadline: "ENGINEERED IN SILENCE. WORN IN THE VOID.",
+  storyBody:
+    "THE VOID LABEL crafts architectural Indian streetwear in heavyweight combed cottons and structured brushed fleece. Designed for permanence, movement, and restraint.",
+  codEnabled: false,
+  shippingFeeInr: 149,
+  freeShippingThresholdInr: 2999,
+  taxRatePercent: 12,
+  supportEmailPlaceholder: "concierge@thevoidlabel.in (Owner placeholder)"
+};
+
+const DEFAULT_COLLECTIONS = [
+  { id: "graphic-t-shirts", name: "Graphic T-shirts", slug: "graphic-t-shirts", description: "Heavyweight printed silhouettes", displayOrder: 1, active: true },
+  { id: "oversized-t-shirts", name: "Oversized T-shirts", slug: "oversized-t-shirts", description: "Drop-shoulder boxy jersey cuts", displayOrder: 2, active: true },
+  { id: "basic-t-shirts", name: "Basic T-shirts", slug: "basic-t-shirts", description: "Architectural monochrome essentials", displayOrder: 3, active: true },
+  { id: "hoodies", name: "Hoodies", slug: "hoodies", description: "520 GSM French terry fleece", displayOrder: 4, active: true },
+  { id: "sweatshirts", name: "Sweatshirts", slug: "sweatshirts", description: "Structured pigment-dyed crewnecks", displayOrder: 5, active: true },
+  { id: "pants-joggers", name: "Pants & Joggers", slug: "pants-joggers", description: "Wide-leg tailored & utility bottoms", displayOrder: 6, active: true },
+  { id: "sweaters", name: "Sweaters", slug: "sweaters", description: "Heavy gauge cotton & wool knits", displayOrder: 7, active: true },
+  { id: "jackets", name: "Jackets", slug: "jackets", description: "Outerwear & structured overshirts", displayOrder: 8, active: true }
+];
+
+const DEFAULT_PRODUCTS = [
+  {
+    id: "unseen-heavy-hoodie",
+    name: "Unseen Heavyweight Hoodie",
+    category: "Hoodies",
+    description:
+      "Boxy drop-shoulder silhouette cut from 520 GSM organic loop-back French terry with double-lined architectural hood and concealed side-seam pockets.",
+    fitType: "Oversized Fit",
+    fitNote: QIKINK_PRESETS.OVERSIZED_HOODIE.fitNote,
+    sizeChartSource: QIKINK_PRESETS.OVERSIZED_HOODIE.sourceLabel,
+    sizeMeasurements: QIKINK_PRESETS.OVERSIZED_HOODIE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
+    priceInr: 3999,
+    compareAtPriceInr: 4499,
+    colors: ["Obsidian", "Charcoal"],
+    sizes: ["S", "M", "L", "XL"],
+    stockCount: 28,
+    imageUrls: [],
+    fallbackKey: "hoodie_obsidian",
+    featured: true,
+    newArrival: true,
+    popularityScore: 98,
+    qikinkSkuPrefix: "TVL-HD-520",
+    qikinkDesignId: "DES-HD-001",
+    active: true
+  },
+  {
+    id: "monolith-graphic-tee",
+    name: "Monolith Graphic T-shirt",
+    category: "Graphic T-shirts",
+    description:
+      "Structured relaxed-fit tee crafted in crisp 290 GSM dry-hand cotton with tonal puff-ink back typography and dense ribbed collar.",
+    fitType: "Relaxed Fit",
+    fitNote: "Cut with a relaxed streetwear block and thick ribbed collar so the back architectural puff-ink print drapes cleanly.",
+    sizeChartSource: QIKINK_PRESETS.OVERSIZED_TEE.sourceLabel,
+    sizeMeasurements: QIKINK_PRESETS.OVERSIZED_TEE.rows.filter((r) => ["S", "M", "L", "XL", "XXL"].includes(r.size)),
+    priceInr: 1899,
+    compareAtPriceInr: null,
+    colors: ["Obsidian", "Ivory"],
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    stockCount: 45,
+    imageUrls: [],
+    fallbackKey: "graphic_tee_obsidian",
+    featured: true,
+    newArrival: true,
+    popularityScore: 94,
+    qikinkSkuPrefix: "TVL-GT-290",
+    qikinkDesignId: "DES-GT-002",
+    active: true
+  },
+  {
+    id: "void-oversized-drop-tee",
+    name: "Void Boxy Oversized Tee",
+    category: "Oversized T-shirts",
+    description: "Ultra-wide architectural block tee with elongated half-sleeves and raw minimal chest seam tab.",
+    fitType: "Oversized Fit",
+    fitNote: QIKINK_PRESETS.OVERSIZED_TEE.fitNote,
+    sizeChartSource: QIKINK_PRESETS.OVERSIZED_TEE.sourceLabel,
+    sizeMeasurements: QIKINK_PRESETS.OVERSIZED_TEE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
+    priceInr: 1699,
+    compareAtPriceInr: 1999,
+    colors: ["Stone", "Obsidian", "Charcoal"],
+    sizes: ["S", "M", "L", "XL"],
+    stockCount: 36,
+    imageUrls: [],
+    fallbackKey: "oversized_tee_stone",
+    featured: false,
+    newArrival: true,
+    popularityScore: 88,
+    qikinkSkuPrefix: "TVL-OT-280",
+    qikinkDesignId: "DES-OT-003",
+    active: true
+  },
+  {
+    id: "core-heavy-basic-tee",
+    name: "Core 260 GSM Basic Tee",
+    category: "Basic T-shirts",
+    description: "Everyday architectural staple in pre-shrunk ring-spun combed cotton with reinforced shoulder tape.",
+    fitType: "Regular Fit",
+    fitNote: QIKINK_PRESETS.REGULAR_TEE.fitNote,
+    sizeChartSource: QIKINK_PRESETS.REGULAR_TEE.sourceLabel,
+    sizeMeasurements: QIKINK_PRESETS.REGULAR_TEE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
+    priceInr: 1299,
+    compareAtPriceInr: null,
+    colors: ["Ivory", "Obsidian", "Charcoal"],
+    sizes: ["S", "M", "L", "XL"],
+    stockCount: 60,
+    imageUrls: [],
+    fallbackKey: "basic_tee_ivory",
+    featured: false,
+    newArrival: false,
+    popularityScore: 84,
+    qikinkSkuPrefix: "TVL-BT-260",
+    qikinkDesignId: "DES-BT-004",
+    active: true
+  },
+  {
+    id: "charcoal-atelier-crewneck",
+    name: "Charcoal Atelier Sweatshirt",
+    category: "Sweatshirts",
+    description: "Heavyweight 460 GSM garment-washed crewneck sweatshirt in deep charcoal with reverse-weave side gussets.",
+    fitType: "Relaxed Fit",
+    fitNote: QIKINK_PRESETS.UNISEX_SWEATSHIRT.fitNote,
+    sizeChartSource: QIKINK_PRESETS.UNISEX_SWEATSHIRT.sourceLabel,
+    sizeMeasurements: QIKINK_PRESETS.UNISEX_SWEATSHIRT.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
+    priceInr: 3299,
+    compareAtPriceInr: null,
+    colors: ["Charcoal", "Obsidian"],
+    sizes: ["S", "M", "L", "XL"],
+    stockCount: 22,
+    imageUrls: [],
+    fallbackKey: "sweatshirt_charcoal",
+    featured: true,
+    newArrival: true,
+    popularityScore: 91,
+    qikinkSkuPrefix: "TVL-SW-460",
+    qikinkDesignId: "DES-SW-005",
+    active: true
+  },
+  {
+    id: "pleated-wide-trouser",
+    name: "Pleated Architectural Pant",
+    category: "Pants & Joggers",
+    description: "Full-length wide-leg trouser featuring deep double front pleats, concealed drawcord waist, and fluid drape.",
+    fitType: "Tailored Wide Fit",
+    fitNote: "Tailored wide-leg cut with concealed interior drawcord. Waist and outseam dimensions align with Qikink unisex bottomwear sizing.",
+    sizeChartSource: QIKINK_PRESETS.JOGGERS_PANTS.sourceLabel,
+    sizeMeasurements: QIKINK_PRESETS.JOGGERS_PANTS.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
+    priceInr: 3799,
+    compareAtPriceInr: 4299,
+    colors: ["Obsidian", "Charcoal"],
+    sizes: ["S", "M", "L", "XL"],
+    stockCount: 19,
+    imageUrls: [],
+    fallbackKey: "trouser_obsidian",
+    featured: true,
+    newArrival: false,
+    popularityScore: 86,
+    qikinkSkuPrefix: "TVL-PT-340",
+    qikinkDesignId: "DES-PT-006",
+    active: true
+  },
+  {
+    id: "brushed-wool-overshirt",
+    name: "Stone Wool Overshirt Jacket",
+    category: "Jackets",
+    description:
+      "Unstructured architectural overshirt jacket tailored in brushed wool-blend twill with concealed placket and utility chest pocket.",
+    fitType: "Relaxed Layering Fit",
+    fitNote:
+      "Cut with structured layering room over tees or midweight sweatshirts. Exact laid-flat garment measurements are published once mill spec is attached.",
+    sizeChartSource: "Supplier/manufacturer mill measurement sheet pending upload",
+    sizeMeasurements: [],
+    priceInr: 5499,
+    compareAtPriceInr: null,
+    colors: ["Stone", "Obsidian"],
+    sizes: ["S", "M", "L", "XL"],
+    stockCount: 14,
+    imageUrls: [],
+    fallbackKey: "overshirt_stone",
+    featured: true,
+    newArrival: true,
+    popularityScore: 95,
+    qikinkSkuPrefix: "TVL-JK-410",
+    qikinkDesignId: "DES-JK-007",
+    active: true
+  },
+  {
+    id: "ribbed-merino-knit",
+    name: "Monolith Ribbed Knit Sweater",
+    category: "Sweaters",
+    description: "Heavy-gauge 5GG cotton-merino fisherman knit sweater with boxy cropped hem and drop shoulders.",
+    fitType: "Boxy Cropped Fit",
+    fitNote: "Heavy-gauge 5GG fisherman rib with natural elasticity and a slightly cropped boxy waist. Exact mill measurements pending upload.",
+    sizeChartSource: "Supplier/manufacturer knitwear measurement sheet pending upload",
+    sizeMeasurements: [],
+    priceInr: 4199,
+    compareAtPriceInr: 4699,
+    colors: ["Charcoal", "Stone"],
+    sizes: ["S", "M", "L"],
+    stockCount: 12,
+    imageUrls: [],
+    fallbackKey: "sweater_charcoal",
+    featured: false,
+    newArrival: true,
+    popularityScore: 80,
+    qikinkSkuPrefix: "TVL-KT-500",
+    qikinkDesignId: "DES-KT-008",
+    active: true
+  }
+];
+
+const PAYMENT_LABELS = {
+  PENDING_VERIFICATION: "Pending Verification",
+  COD_PENDING: "COD Pending",
+  PAID: "Payment Confirmed",
+  FAILED: "Failed",
+  CANCELLED: "Cancelled",
+  REFUNDED: "Refunded"
+};
+
+const FULFILLMENT_LABELS = {
+  ORDER_CONFIRMED: "Order placed",
+  PAYMENT_VERIFIED: "Payment confirmed",
+  SUBMITTED_TO_FULFILMENT: "Submitted to fulfilment",
+  IN_PRODUCTION: "In production",
+  SHIPPED: "Shipped",
+  OUT_FOR_DELIVERY: "Out for delivery",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled"
+};
+
+const QIKINK_LABELS = {
+  NOT_SUBMITTED: "Not Submitted",
+  QUEUED: "Queued for Qikink",
+  FAILED: "Sync Failed"
+};
+
+// ============================================================================
+// APPLICATION STATE
+// ============================================================================
+const state = {
+  user: null,
+  ownerRecord: null,
+  activeTab: "overview",
+  config: { ...DEFAULT_CONFIG },
+  collections: [],
+  products: [],
+  orders: [],
+  customers: [],
+  subscribers: [],
+  auditLogs: [],
+  unsubscribers: [],
+  filters: {
+    orderQuery: "",
+    orderRange: "ALL",
+    orderPay: "ALL",
+    orderFulfill: "ALL",
+    podFilter: "ALL",
+    productQuery: "",
+    productCategory: "ALL",
+    customerQuery: ""
+  },
+  expandedCustomerIds: new Set(),
+  editingSizeMeasurements: [],
+  editingProductSpecSource: "",
+  toastTimer: null
+};
+
+// ============================================================================
+// DOM HELPERS
+// ============================================================================
+const $ = (id) => document.getElementById(id);
+
+function showView(viewId) {
+  ["view-loading", "view-login", "view-owner-setup", "view-denied", "view-dashboard"].forEach((id) => {
+    $(id).classList.toggle("hidden", id !== viewId);
+  });
+}
+
+function showToast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+}
+
+function showDashboardError(msg) {
+  const el = $("dashboard-error");
+  if (!msg) {
+    el.classList.add("hidden");
+    el.textContent = "";
+  } else {
+    el.classList.remove("hidden");
+    el.textContent = msg;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatInr(amount) {
+  const n = Math.round(Number(amount || 0));
+  return "₹" + n.toLocaleString("en-IN");
+}
+
+function tsToMillis(ts) {
+  if (!ts) return 0;
+  if (typeof ts.toMillis === "function") return ts.toMillis();
+  if (typeof ts.seconds === "number") return ts.seconds * 1000;
+  return 0;
+}
+
+function formatTimestamp(ts) {
+  const ms = tsToMillis(ts);
+  if (!ms) return "—";
+  return new Date(ms).toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function slugifyId(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return cleaned || `item-${Date.now()}`;
+}
+
+function badgeClassForPayment(status) {
+  if (status === "PAID") return "badge-paid";
+  if (status === "PENDING_VERIFICATION" || status === "COD_PENDING") return "badge-pending";
+  if (status === "FAILED" || status === "CANCELLED") return "badge-failed";
+  return "badge-neutral";
+}
+
+function badgeClassForFulfillment(status) {
+  if (status === "DELIVERED") return "badge-delivered";
+  if (status === "SHIPPED" || status === "OUT_FOR_DELIVERY") return "badge-blue";
+  if (status === "CANCELLED") return "badge-cancelled";
+  if (status === "IN_PRODUCTION" || status === "SUBMITTED_TO_FULFILMENT" || status === "PAYMENT_VERIFIED") {
+    return "badge-queued";
+  }
+  return "badge-neutral";
+}
+
+// ============================================================================
+// AUDIT LOGGING & ADMIN DATA STREAMING
+// ============================================================================
+async function recordAuditLog(action, targetType, targetId, summary) {
+  if (!state.user) return;
+  try {
+    const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await setDoc(doc(db, "admin_audit_logs", logId), {
+      actorUid: state.user.uid,
+      actorEmail: String(state.user.email || DESIGNATED_OWNER_EMAIL).slice(0, 120),
+      action: String(action).slice(0, 64),
+      targetType: String(targetType).slice(0, 64),
+      targetId: String(targetId || "system").slice(0, 128),
+      summary: String(summary || action).slice(0, 300),
+      createdAt: serverTimestamp()
+    });
+  } catch (err) {
+    console.warn("Audit log write skipped:", err);
+  }
+}
+
+function stopAdminStreams() {
+  state.unsubscribers.forEach((fn) => {
+    try {
+      fn();
+    } catch (_) {}
+  });
+  state.unsubscribers = [];
+}
+
+function startAdminStreams() {
+  stopAdminStreams();
+  showDashboardError("");
+
+  const handleErr = (label) => (err) => {
+    console.error(`Listener error (${label}):`, err);
+    showDashboardError(`Firestore sync error (${label}): ${err.message}`);
+  };
+
+  state.unsubscribers.push(
+    onSnapshot(
+      doc(db, "store_config", "main"),
+      (snap) => {
+        if (snap.exists()) {
+          state.config = { ...DEFAULT_CONFIG, ...snap.data() };
+          populateStorefrontForm();
+        }
+      },
+      handleErr("store_config")
+    ),
+
+    onSnapshot(
+      query(collection(db, "collections"), orderBy("displayOrder", "asc")),
+      (snap) => {
+        state.collections = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      },
+      handleErr("collections")
+    ),
+
+    onSnapshot(
+      query(collection(db, "products"), orderBy("popularityScore", "desc")),
+      (snap) => {
+        state.products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      },
+      handleErr("products")
+    ),
+
+    onSnapshot(
+      query(collection(db, "orders"), orderBy("createdAt", "desc")),
+      (snap) => {
+        state.orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      },
+      handleErr("orders")
+    ),
+
+    onSnapshot(
+      query(collection(db, "users"), orderBy("createdAt", "desc")),
+      (snap) => {
+        state.customers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      },
+      handleErr("users")
+    ),
+
+    onSnapshot(
+      query(collection(db, "newsletter_subscribers"), orderBy("createdAt", "desc")),
+      (snap) => {
+        state.subscribers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      },
+      handleErr("newsletter_subscribers")
+    ),
+
+    onSnapshot(
+      query(collection(db, "admin_audit_logs"), orderBy("createdAt", "desc")),
+      (snap) => {
+        state.auditLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAuditTab();
+      },
+      handleErr("admin_audit_logs")
+    )
+  );
+}
+
+// ============================================================================
+// AUTHENTICATION & OWNER VERIFICATION
+// ============================================================================
+async function verifyAdminSession(user) {
+  state.user = user;
+  if (!user) {
+    stopAdminStreams();
+    showView("view-login");
+    return;
+  }
+
+  showView("view-loading");
+  try {
+    const adminRef = doc(db, "admins", user.uid);
+    const adminSnap = await getDoc(adminRef);
+    const emailMatchesOwner =
+      (user.email || "").toLowerCase() === DESIGNATED_OWNER_EMAIL.toLowerCase() && user.emailVerified;
+
+    if (adminSnap.exists()) {
+      state.ownerRecord = { id: adminSnap.id, ...adminSnap.data() };
+      enterDashboard();
+      return;
+    }
+
+    if (emailMatchesOwner) {
+      $("setup-email").textContent = user.email;
+      $("setup-error").classList.add("hidden");
+      showView("view-owner-setup");
+      return;
+    }
+
+    $("denied-email").textContent = user.email || user.uid;
+    showView("view-denied");
+  } catch (err) {
+    console.error("Admin check failed:", err);
+    $("login-error").textContent = `Verification error: ${err.message}`;
+    $("login-error").classList.remove("hidden");
+    showView("view-login");
+  }
+}
+
+async function completeOwnerSetup() {
+  const user = state.user;
+  if (!user) return;
+  const errBox = $("setup-error");
+  errBox.classList.add("hidden");
+  try {
+    const payload = {
+      userId: user.uid,
+      email: user.email || DESIGNATED_OWNER_EMAIL,
+      role: "OWNER",
+      recoveryHint:
+        "Recover primary Google owner account at accounts.google.com/signin/recovery or re-bind owner UID in Firebase Console admins/{uid}.",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    await setDoc(doc(db, "admins", user.uid), payload);
+    state.ownerRecord = { id: user.uid, ...payload };
+    await recordAuditLog("OWNER_ROLE_INITIALIZED", "ADMIN", user.uid, `Initialized owner record for ${user.email}`);
+    enterDashboard();
+  } catch (err) {
+    errBox.textContent = `Owner setup failed: ${err.message}`;
+    errBox.classList.remove("hidden");
+  }
+}
+
+function enterDashboard() {
+  $("admin-owner-email").textContent = state.user?.email || DESIGNATED_OWNER_EMAIL;
+  showView("view-dashboard");
+  startAdminStreams();
+  populateStorefrontForm();
+  renderAll();
+  recordAuditLog(
+    "ADMIN_PORTAL_ACCESS",
+    "PORTAL",
+    "web_admin",
+    `Owner signed in to THE VOID LABEL Web Admin Portal (${state.user?.email || ""})`
+  );
+}
+
+async function handleGoogleSignIn() {
+  const errEl = $("login-error");
+  errEl.classList.add("hidden");
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account", login_hint: DESIGNATED_OWNER_EMAIL });
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (redirErr) {
+        errEl.textContent = `Sign-in error: ${redirErr.message}`;
+        errEl.classList.remove("hidden");
+      }
+    } else {
+      errEl.textContent = `Google Sign-In error (${err.code || "auth"}): ${err.message}`;
+      errEl.classList.remove("hidden");
+    }
+  }
+}
+
+async function handleSignOut() {
+  stopAdminStreams();
+  await signOut(auth);
+  state.user = null;
+  state.ownerRecord = null;
+  showView("view-login");
+}
+
+// ============================================================================
+// SEED / SYNC CATALOG DEFAULTS
+// ============================================================================
+async function seedOrSyncStoreDefaults() {
+  const btn = $("btn-seed-sync");
+  btn.disabled = true;
+  try {
+    const cfgSnap = await getDoc(doc(db, "store_config", "main"));
+    if (!cfgSnap.exists()) {
+      await setDoc(doc(db, "store_config", "main"), {
+        ...DEFAULT_CONFIG,
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    for (const col of DEFAULT_COLLECTIONS) {
+      const colRef = doc(db, "collections", col.id);
+      const existing = await getDoc(colRef);
+      if (!existing.exists()) {
+        await setDoc(colRef, {
+          name: col.name,
+          slug: col.slug,
+          description: col.description,
+          displayOrder: col.displayOrder,
+          active: col.active,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+    }
+
+    for (const prod of DEFAULT_PRODUCTS) {
+      const prodRef = doc(db, "products", prod.id);
+      const existing = await getDoc(prodRef);
+      if (!existing.exists()) {
+        await setDoc(prodRef, {
+          name: prod.name,
+          category: prod.category,
+          description: prod.description,
+          fitType: prod.fitType,
+          fitNote: prod.fitNote,
+          sizeChartSource: prod.sizeChartSource,
+          sizeMeasurements: prod.sizeMeasurements,
+          priceInr: prod.priceInr,
+          compareAtPriceInr: prod.compareAtPriceInr,
+          colors: prod.colors,
+          colorImages: {},
+          sizes: prod.sizes,
+          stockCount: prod.stockCount,
+          imageUrls: prod.imageUrls,
+          fallbackKey: prod.fallbackKey,
+          featured: prod.featured,
+          newArrival: prod.newArrival,
+          popularityScore: prod.popularityScore,
+          qikinkSkuPrefix: prod.qikinkSkuPrefix,
+          qikinkDesignId: prod.qikinkDesignId,
+          active: prod.active,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+    }
+
+    await recordAuditLog("STORE_SEED_SYNC", "CATALOG", "defaults", "Verified & synced default storefront config, 8 collections, and 8 products");
+    showToast("Store config, collections & catalog verified");
+  } catch (err) {
+    showDashboardError(`Seed/Sync failed: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ============================================================================
+// RENDERING: ALL SECTIONS
+// ============================================================================
+function renderAll() {
+  if (!state.user) return;
+  renderOverviewTab();
+  renderOrdersTab();
+  renderFulfilmentTab();
+  renderProductsTab();
+  renderCustomersTab();
+  renderAuditTab();
+}
+
+function renderOverviewTab() {
+  const orders = state.orders;
+  const activeOrders = orders.filter((o) => o.paymentStatus !== "CANCELLED" && o.fulfillmentStatus !== "CANCELLED");
+  const paidRevenue = orders
+    .filter((o) => o.paymentStatus === "PAID")
+    .reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
+  const pendingReview = orders.filter(
+    (o) =>
+      o.paymentStatus === "PENDING_VERIFICATION" ||
+      o.paymentStatus === "COD_PENDING" ||
+      (o.fulfillmentStatus === "ORDER_CONFIRMED" && o.paymentStatus !== "CANCELLED")
+  ).length;
+  const podQueue = orders.filter(
+    (o) =>
+      o.fulfillmentStatus !== "CANCELLED" &&
+      o.fulfillmentStatus !== "DELIVERED" &&
+      (o.qikinkSyncStatus === "QUEUED" ||
+        o.fulfillmentStatus === "SUBMITTED_TO_FULFILMENT" ||
+        o.fulfillmentStatus === "IN_PRODUCTION")
+  ).length;
+  const activeProducts = state.products.filter((p) => p.active).length;
+
+  const kpis = [
+    { label: "TOTAL ORDERS", value: String(orders.length), sub: `${activeOrders.length} active` },
+    { label: "CONFIRMED REVENUE", value: formatInr(paidRevenue), sub: "Paid orders (INR)" },
+    { label: "NEEDS REVIEW", value: String(pendingReview), sub: "Pending verification / confirm" },
+    { label: "POD IN FULFILMENT", value: String(podQueue), sub: "Queued or in production" },
+    { label: "ACTIVE CATALOG SKUS", value: String(activeProducts), sub: `${state.collections.length} collections` },
+    { label: "CUSTOMERS & SUBS", value: `${state.customers.length} / ${state.subscribers.length}`, sub: "Accounts / Newsletter" }
+  ];
+
+  $("overview-kpis").innerHTML = kpis
+    .map(
+      (k) => `
+      <div class="kpi-card">
+        <div class="mono muted">${escapeHtml(k.label)}</div>
+        <div class="kpi-value">${escapeHtml(k.value)}</div>
+        <div class="mono muted" style="margin-top:4px;">${escapeHtml(k.sub)}</div>
+      </div>`
+    )
+    .join("");
+
+  const recent = orders.slice(0, 6);
+  $("overview-recent-orders").innerHTML =
+    recent.length === 0
+      ? `<p class="muted">No orders placed yet.</p>`
+      : recent
+          .map(
+            (o) => `
+        <div class="order-item-row" style="margin-bottom:8px;">
+          <div>
+            <strong>${escapeHtml(o.orderNumber)}</strong> · ${escapeHtml(o.customerName)}<br />
+            <span class="mono muted">${formatTimestamp(o.createdAt)} · ${escapeHtml(o.paymentMethod)}</span>
+          </div>
+          <div style="text-align:right;">
+            <strong>${formatInr(o.totalInr)}</strong><br />
+            <span class="badge ${badgeClassForFulfillment(o.fulfillmentStatus)}">${escapeHtml(
+              FULFILLMENT_LABELS[o.fulfillmentStatus] || o.fulfillmentStatus
+            )}</span>
+          </div>
+        </div>`
+          )
+          .join("");
+
+  const lowStock = state.products.filter((p) => Number(p.stockCount || 0) <= 15);
+  const failedSync = orders.filter((o) => o.qikinkSyncStatus === "FAILED");
+  let alertsHtml = "";
+  if (failedSync.length > 0) {
+    alertsHtml += `<div class="error-banner" style="margin-top:0;">${failedSync.length} order(s) have Qikink sync FAILED and require attention.</div>`;
+  }
+  if (lowStock.length === 0) {
+    alertsHtml += `<p class="muted">All products currently have healthy stock (> 15 units).</p>`;
+  } else {
+    alertsHtml += lowStock
+      .map(
+        (p) => `
+      <div class="order-item-row" style="margin-bottom:8px;">
+        <div>
+          <strong>${escapeHtml(p.name)}</strong><br />
+          <span class="mono muted">${escapeHtml(p.category)} · ${escapeHtml(p.qikinkSkuPrefix || "No SKU")}</span>
+        </div>
+        <span class="badge ${Number(p.stockCount) === 0 ? "badge-failed" : "badge-pending"}">${Number(
+          p.stockCount || 0
+        )} LEFT</span>
+      </div>`
+      )
+      .join("");
+  }
+  $("overview-alerts").innerHTML = alertsHtml;
+}
+
+function getFilteredOrders() {
+  const q = state.filters.orderQuery.trim().toLowerCase();
+  const pay = state.filters.orderPay;
+  const fulfill = state.filters.orderFulfill;
+  const range = state.filters.orderRange;
+  const now = Date.now();
+  const rangeWindowMs =
+    range === "24H"
+      ? 24 * 3600 * 1000
+      : range === "7D"
+        ? 7 * 24 * 3600 * 1000
+        : range === "30D"
+          ? 30 * 24 * 3600 * 1000
+          : null;
+
+  return state.orders.filter((o) => {
+    if (pay !== "ALL" && o.paymentStatus !== pay) return false;
+    if (fulfill !== "ALL" && o.fulfillmentStatus !== fulfill) return false;
+    if (rangeWindowMs !== null) {
+      const created = tsToMillis(o.createdAt);
+      if (created > 0 && now - created > rangeWindowMs) return false;
+    }
+    if (q) {
+      const haystack = [
+        o.orderNumber,
+        o.customerName,
+        o.customerEmail,
+        o.customerPhone,
+        o.pinCode,
+        o.city,
+        o.trackingNumber,
+        o.courierName
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderOrdersTab() {
+  const filtered = getFilteredOrders();
+  $("orders-count-label").textContent = `${filtered.length} OF ${state.orders.length} ORDERS`;
+  const listEl = $("orders-list");
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="panel"><p class="muted">No orders match your current search or filter selection.</p></div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((o) => {
+      const itemsHtml = (o.items || [])
+        .map(
+          (item) => `
+          <div class="order-item-row">
+            <div>
+              <strong>${escapeHtml(item.productName)}</strong> · Size ${escapeHtml(item.selectedSize)} · ${escapeHtml(
+            item.selectedColor
+          )} × ${Number(item.quantity || 1)}<br />
+              <span class="mono muted">SKU: ${escapeHtml(item.qikinkSkuMapping || "—")} · Design: ${escapeHtml(
+            item.qikinkDesignMapping || "—"
+          )}</span>
+            </div>
+            <strong>${formatInr(Number(item.unitPriceInr || 0) * Number(item.quantity || 1))}</strong>
+          </div>`
+        )
+        .join("");
+
+      const discountText = Number(o.discountInr || 0) > 0 ? ` · Discount -${formatInr(o.discountInr)}` : "";
+      const trackingText = o.trackingNumber
+        ? `${escapeHtml(o.courierName || "Courier")} · AWB ${escapeHtml(o.trackingNumber)}`
+        : "Tracking not assigned";
+
+      return `
+      <article class="order-card">
+        <div class="order-card-head">
+          <div>
+            <div class="mono muted">PLACED ${formatTimestamp(o.createdAt)} · ID ${escapeHtml(o.id)}</div>
+            <h3 style="margin-top:2px;">${escapeHtml(o.orderNumber)} — ${escapeHtml(o.customerName)}</h3>
+            <div class="muted">${escapeHtml(o.customerEmail)} · ${escapeHtml(o.customerPhone)}</div>
+            <div class="muted">${escapeHtml(o.streetAddress)}, ${escapeHtml(o.city)}, ${escapeHtml(o.stateName)} ${escapeHtml(
+        o.pinCode
+      )}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:20px; font-weight:700;">${formatInr(o.totalInr)}</div>
+            <div class="mono muted">Subtotal ${formatInr(o.subtotalInr)}${discountText} · Ship ${formatInr(
+        o.shippingInr
+      )} · Tax ${formatInr(o.taxInr)}</div>
+            <div style="margin-top:8px; display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+              <span class="badge ${badgeClassForPayment(o.paymentStatus)}">${escapeHtml(
+        PAYMENT_LABELS[o.paymentStatus] || o.paymentStatus
+      )}</span>
+              <span class="badge ${badgeClassForFulfillment(o.fulfillmentStatus)}">${escapeHtml(
+        FULFILLMENT_LABELS[o.fulfillmentStatus] || o.fulfillmentStatus
+      )}</span>
+              <span class="badge badge-neutral">POD: ${escapeHtml(QIKINK_LABELS[o.qikinkSyncStatus] || o.qikinkSyncStatus)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="order-items-list">${itemsHtml}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px;">
+          <div class="mono muted">
+            METHOD: ${escapeHtml(o.paymentMethod)}${o.upiApp ? ` (${escapeHtml(o.upiApp)})` : ""} · REF: ${escapeHtml(
+        o.paymentReference || "NONE"
+      )} · ${trackingText}
+          </div>
+          <button class="btn btn-primary btn-sm" data-manage-order="${escapeHtml(o.id)}">MANAGE ORDER &amp; TRACKING</button>
+        </div>
+      </article>`;
+    })
+    .join("");
+}
+
+function renderFulfilmentTab() {
+  const f = state.filters.podFilter;
+  const filtered = state.orders.filter((o) => {
+    if (f === "AWAITING") return o.qikinkSyncStatus === "NOT_SUBMITTED" && o.fulfillmentStatus !== "CANCELLED";
+    if (f === "QUEUED") return o.qikinkSyncStatus === "QUEUED";
+    if (f === "PRODUCTION") return o.fulfillmentStatus === "IN_PRODUCTION" || o.fulfillmentStatus === "SUBMITTED_TO_FULFILMENT";
+    if (f === "SHIPPED") {
+      return ["SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"].includes(o.fulfillmentStatus);
+    }
+    if (f === "FAILED") return o.qikinkSyncStatus === "FAILED";
+    return true;
+  });
+
+  const el = $("fulfilment-list");
+  if (filtered.length === 0) {
+    el.innerHTML = `<div class="panel"><p class="muted">No orders in this fulfilment queue.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = filtered
+    .map((o) => {
+      const skuSummary = (o.items || [])
+        .map(
+          (i) =>
+            `${escapeHtml(i.qikinkSkuMapping || "UNMAPPED")} (${escapeHtml(i.qikinkDesignMapping || "NO-DESIGN")}) ×${Number(
+              i.quantity || 1
+            )}`
+        )
+        .join(" | ");
+      const canQueue =
+        o.qikinkSyncStatus !== "QUEUED" &&
+        o.fulfillmentStatus !== "CANCELLED" &&
+        o.fulfillmentStatus !== "DELIVERED";
+
+      return `
+      <div class="order-card">
+        <div class="order-card-head">
+          <div>
+            <div class="mono muted">${escapeHtml(o.orderNumber)} · ${formatTimestamp(o.createdAt)}</div>
+            <h3>${escapeHtml(o.customerName)} — ${escapeHtml(o.city)}, ${escapeHtml(o.pinCode)}</h3>
+            <div class="mono muted" style="margin-top:4px;">SKUS: ${skuSummary}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge ${badgeClassForFulfillment(o.fulfillmentStatus)}">${escapeHtml(
+        FULFILLMENT_LABELS[o.fulfillmentStatus] || o.fulfillmentStatus
+      )}</span>
+            <span class="badge ${o.qikinkSyncStatus === "FAILED" ? "badge-failed" : "badge-queued"}">${escapeHtml(
+        QIKINK_LABELS[o.qikinkSyncStatus] || o.qikinkSyncStatus
+      )}</span>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="mono muted">
+            COURIER: ${escapeHtml(o.courierName || "NOT ASSIGNED")} · AWB: ${escapeHtml(o.trackingNumber || "NOT ASSIGNED")}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${
+              canQueue
+                ? `<button class="btn btn-sm" data-queue-pod="${escapeHtml(o.id)}">QUEUE FOR POD</button>`
+                : ""
+            }
+            <button class="btn btn-primary btn-sm" data-manage-order="${escapeHtml(o.id)}">UPDATE SHIPMENT</button>
+          </div>
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderProductsTab() {
+  // Collections table
+  $("collections-count").textContent = String(state.collections.length);
+  $("collections-tbody").innerHTML =
+    state.collections.length === 0
+      ? `<tr><td colspan="5" class="muted">No collections found. Click "SEED / SYNC CATALOG" or "+ NEW COLLECTION".</td></tr>`
+      : state.collections
+          .map(
+            (c) => `
+        <tr>
+          <td class="mono">${Number(c.displayOrder || 0)}</td>
+          <td><strong>${escapeHtml(c.name)}</strong><br /><span class="mono muted">/${escapeHtml(c.slug)}</span></td>
+          <td>${escapeHtml(c.description || "—")}</td>
+          <td><span class="badge ${c.active ? "badge-active" : "badge-inactive"}">${c.active ? "ACTIVE" : "HIDDEN"}</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" data-edit-col="${escapeHtml(c.id)}">EDIT</button>
+              <button class="btn btn-danger btn-sm" data-del-col="${escapeHtml(c.id)}">DELETE</button>
+            </div>
+          </td>
+        </tr>`
+          )
+          .join("");
+
+  // Category filter options + datalist
+  const catSelect = $("products-cat-filter");
+  const currentCat = state.filters.productCategory;
+  const catNames = [...new Set(state.collections.map((c) => c.name).concat(state.products.map((p) => p.category)).filter(Boolean))];
+  catSelect.innerHTML =
+    `<option value="ALL">ALL CATEGORIES</option>` +
+    catNames.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+  catSelect.value = catNames.includes(currentCat) ? currentCat : "ALL";
+
+  $("category-datalist").innerHTML = catNames.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+
+  // Products grid
+  const pq = state.filters.productQuery.trim().toLowerCase();
+  const pCat = state.filters.productCategory;
+  const filtered = state.products.filter((p) => {
+    if (pCat !== "ALL" && p.category !== pCat) return false;
+    if (pq) {
+      const hay = [p.name, p.category, p.qikinkSkuPrefix, p.qikinkDesignId, p.fitType, p.id].join(" ").toLowerCase();
+      if (!hay.includes(pq)) return false;
+    }
+    return true;
+  });
+
+  const grid = $("products-grid");
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="panel"><p class="muted">No products match this filter.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((p) => {
+      const firstUrl = (p.imageUrls && p.imageUrls[0]) || "";
+      const thumb = firstUrl
+        ? `<img class="product-thumb" src="${escapeHtml(firstUrl)}" alt="${escapeHtml(p.name)}" />`
+        : `<div class="product-thumb-placeholder"><span class="mono muted">${escapeHtml(p.fallbackKey || "STUDIO")}</span></div>`;
+      const compareHtml =
+        p.compareAtPriceInr && Number(p.compareAtPriceInr) > Number(p.priceInr)
+          ? `<span class="muted" style="text-decoration:line-through; margin-left:6px;">${formatInr(p.compareAtPriceInr)}</span>`
+          : "";
+
+      return `
+      <div class="product-card">
+        <div>
+          <div style="display:flex; gap:12px; align-items:flex-start;">
+            ${thumb}
+            <div style="flex:1; min-width:0;">
+              <div class="mono muted">${escapeHtml(p.category)} · ${escapeHtml(p.fitType || "Fit unset")}</div>
+              <h3 style="margin-top:2px;">${escapeHtml(p.name)}</h3>
+              <div style="margin-top:4px; font-weight:700;">${formatInr(p.priceInr)}${compareHtml}</div>
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge ${p.active ? "badge-active" : "badge-inactive"}">${p.active ? "ACTIVE" : "DRAFT"}</span>
+            <span class="badge ${Number(p.stockCount || 0) <= 10 ? "badge-pending" : "badge-neutral"}">STOCK: ${Number(
+        p.stockCount || 0
+      )}</span>
+            ${p.featured ? `<span class="badge badge-blue">FEATURED</span>` : ""}
+            ${p.newArrival ? `<span class="badge badge-neutral">NEW</span>` : ""}
+          </div>
+          <div class="mono muted" style="margin-top:8px;">
+            COLOURS: ${(p.colors || []).join(", ")}<br />
+            SIZES: ${(p.sizes || []).join(", ")} · SPEC ROWS: ${(p.sizeMeasurements || []).length}<br />
+            QIKINK: ${escapeHtml(p.qikinkSkuPrefix || "—")} / ${escapeHtml(p.qikinkDesignId || "—")}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; border-top:1px solid var(--void-border); padding-top:10px;">
+          <button class="btn btn-sm" data-edit-prod="${escapeHtml(p.id)}">EDIT PRODUCT</button>
+          <button class="btn btn-danger btn-sm" data-del-prod="${escapeHtml(p.id)}">DELETE</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderCustomersTab() {
+  const q = state.filters.customerQuery.trim().toLowerCase();
+  const filtered = state.customers.filter((c) => {
+    if (!q) return true;
+    return [c.displayName, c.email, c.phone, c.userId].join(" ").toLowerCase().includes(q);
+  });
+
+  const el = $("customers-list");
+  if (filtered.length === 0) {
+    el.innerHTML = `<p class="muted">No customers match this query.</p>`;
+  } else {
+    el.innerHTML = filtered
+      .map((c) => {
+        const custOrders = state.orders.filter((o) => o.userId === (c.userId || c.id));
+        const totalSpend = custOrders
+          .filter((o) => o.paymentStatus !== "CANCELLED" && o.fulfillmentStatus !== "CANCELLED")
+          .reduce((s, o) => s + Number(o.totalInr || 0), 0);
+        const isExpanded = state.expandedCustomerIds.has(c.id);
+        const ordersDetail = isExpanded
+          ? `<div style="margin-top:10px; border-top:1px solid var(--void-border); padding-top:10px;">
+              ${
+                custOrders.length === 0
+                  ? `<div class="muted">No orders placed yet.</div>`
+                  : custOrders
+                      .map(
+                        (o) => `
+                  <div class="order-item-row" style="margin-bottom:6px;">
+                    <div>
+                      <strong>${escapeHtml(o.orderNumber)}</strong> · ${formatTimestamp(o.createdAt)} · ${escapeHtml(
+                          FULFILLMENT_LABELS[o.fulfillmentStatus] || o.fulfillmentStatus
+                        )}
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                      <strong>${formatInr(o.totalInr)}</strong>
+                      <button class="btn btn-sm" data-manage-order="${escapeHtml(o.id)}">OPEN</button>
+                    </div>
+                  </div>`
+                      )
+                      .join("")
+              }
+            </div>`
+          : "";
+
+        return `
+        <div class="order-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong>${escapeHtml(c.displayName || "Unnamed Customer")}</strong><br />
+              <span class="muted">${escapeHtml(c.email)} · ${escapeHtml(c.phone || "No phone")}</span>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center;">
+              <div style="text-align:right;">
+                <strong>${custOrders.length} ORDERS</strong><br />
+                <span class="mono muted">LTV ${formatInr(totalSpend)}</span>
+              </div>
+              <button class="btn btn-sm" data-toggle-cust="${escapeHtml(c.id)}">${
+          isExpanded ? "HIDE ORDERS" : "VIEW ORDERS"
+        }</button>
+            </div>
+          </div>
+          ${ordersDetail}
+        </div>`;
+      })
+      .join("");
+  }
+
+  // Subscribers table
+  $("subscribers-count").textContent = String(state.subscribers.length);
+  $("subscribers-tbody").innerHTML =
+    state.subscribers.length === 0
+      ? `<tr><td colspan="3" class="muted">No newsletter subscribers yet.</td></tr>`
+      : state.subscribers
+          .map(
+            (s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.email)}</strong></td>
+          <td class="mono muted">${escapeHtml(s.userId)}</td>
+          <td class="mono muted">${formatTimestamp(s.createdAt)}</td>
+        </tr>`
+          )
+          .join("");
+}
+
+function populateStorefrontForm() {
+  const cfg = state.config;
+  $("cfg-announcement").value = cfg.announcementText || "";
+  $("cfg-announcement-active").checked = Boolean(cfg.announcementActive);
+  $("cfg-hero-headline").value = cfg.heroHeadline || "";
+  $("cfg-hero-subheadline").value = cfg.heroSubheadline || "";
+  $("cfg-story-headline").value = cfg.storyHeadline || "";
+  $("cfg-story-body").value = cfg.storyBody || "";
+  $("cfg-shipping-fee").value = Number(cfg.shippingFeeInr ?? 149);
+  $("cfg-free-threshold").value = Number(cfg.freeShippingThresholdInr ?? 2999);
+  $("cfg-tax-rate").value = Number(cfg.taxRatePercent ?? 12);
+  $("cfg-support-email").value = cfg.supportEmailPlaceholder || "";
+  $("cfg-cod-enabled").checked = Boolean(cfg.codEnabled);
+}
+
+function renderAuditTab() {
+  const ownerUid = state.user?.uid || "—";
+  const ownerEmail = state.user?.email || DESIGNATED_OWNER_EMAIL;
+  $("owner-recovery-details").innerHTML = `
+    <div><strong>ROLE:</strong> ${escapeHtml(state.ownerRecord?.role || "OWNER")}</div>
+    <div><strong>AUTHENTICATED EMAIL:</strong> ${escapeHtml(ownerEmail)}</div>
+    <div><strong>ADMIN UID:</strong> <code>${escapeHtml(ownerUid)}</code></div>
+    <div><strong>FIRESTORE DATABASE:</strong> <code>${escapeHtml(FIRESTORE_DATABASE_ID)}</code></div>
+    <div><strong>FIREBASE HOSTING URL:</strong> <code>https://${escapeHtml(FIREBASE_CONFIG.projectId)}.web.app</code></div>
+    <div style="margin-top:6px;"><strong>RECOVERY HINT:</strong> ${escapeHtml(
+      state.ownerRecord?.recoveryHint ||
+        "Recover primary Google owner account at accounts.google.com/signin/recovery or re-bind admins/{uid} in Firebase Console."
+    )}</div>
+  `;
+
+  $("audit-logs-tbody").innerHTML =
+    state.auditLogs.length === 0
+      ? `<tr><td colspan="5" class="muted">No audit events recorded yet.</td></tr>`
+      : state.auditLogs
+          .map(
+            (log) => `
+        <tr>
+          <td class="mono muted">${formatTimestamp(log.createdAt)}</td>
+          <td><span class="badge badge-neutral">${escapeHtml(log.action)}</span></td>
+          <td class="mono">${escapeHtml(log.targetType)} · ${escapeHtml(log.targetId)}</td>
+          <td>${escapeHtml(log.summary)}</td>
+          <td class="mono muted">${escapeHtml(log.actorEmail)}</td>
+        </tr>`
+          )
+          .join("");
+}
+
+// ============================================================================
+// ORDER MANAGEMENT MODAL
+// ============================================================================
+function openOrderModal(orderId) {
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return;
+
+  $("ord-id").value = order.id;
+  $("modal-order-title").textContent = `${order.orderNumber} — ${order.customerName}`;
+  $("ord-payment-status").value = order.paymentStatus || "PENDING_VERIFICATION";
+  $("ord-fulfillment-status").value = order.fulfillmentStatus || "ORDER_CONFIRMED";
+  $("ord-qikink-sync").value = order.qikinkSyncStatus || "NOT_SUBMITTED";
+  $("ord-courier-name").value = order.courierName || "";
+  $("ord-tracking-number").value = order.trackingNumber || "";
+  $("ord-note").value = "";
+
+  $("modal-order-summary").innerHTML = `
+    <div><strong>TOTAL:</strong> ${formatInr(order.totalInr)} (${escapeHtml(order.paymentMethod)}${
+    order.paymentReference ? ` · Ref: ${escapeHtml(order.paymentReference)}` : ""
+  })</div>
+    <div><strong>ADDRESS:</strong> ${escapeHtml(order.streetAddress)}, ${escapeHtml(order.city)}, ${escapeHtml(
+    order.stateName
+  )} ${escapeHtml(order.pinCode)} · Tel ${escapeHtml(order.customerPhone)}</div>
+  `;
+
+  $("modal-order-milestones").innerHTML = `
+    <div class="mono" style="margin-bottom:6px;">RECORDED MILESTONE TIMESTAMPS</div>
+    <div class="mono muted" style="text-transform:none;">
+      Payment Verified: ${formatTimestamp(order.paymentVerifiedAt)}<br />
+      Submitted to Fulfilment: ${formatTimestamp(order.submittedToFulfilmentAt)}<br />
+      In Production: ${formatTimestamp(order.inProductionAt)}<br />
+      Shipped: ${formatTimestamp(order.shippedAt)}<br />
+      Out for Delivery: ${formatTimestamp(order.outForDeliveryAt)}<br />
+      Delivered: ${formatTimestamp(order.deliveredAt)}
+    </div>
+  `;
+
+  $("modal-order").classList.remove("hidden");
+}
+
+async function saveOrderUpdate(e) {
+  e.preventDefault();
+  const orderId = $("ord-id").value;
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return;
+
+  const newPay = $("ord-payment-status").value;
+  const newFulfill = $("ord-fulfillment-status").value;
+  const newSync = $("ord-qikink-sync").value;
+  const courier = $("ord-courier-name").value.trim().slice(0, 80);
+  const tracking = $("ord-tracking-number").value.trim().slice(0, 80);
+  const note = $("ord-note").value.trim().slice(0, 180);
+
+  const clientSafeNow = Timestamp.fromMillis(Date.now() - 1000);
+  const statusHistory = Array.isArray(order.statusHistory) ? [...order.statusHistory] : [];
+  const paymentEvents = Array.isArray(order.paymentEvents) ? [...order.paymentEvents] : [];
+
+  if (newFulfill !== order.fulfillmentStatus || note) {
+    statusHistory.push({
+      status: newFulfill,
+      label: FULFILLMENT_LABELS[newFulfill] || newFulfill,
+      note:
+        note ||
+        (tracking
+          ? `Courier ${courier || "Assigned"} · Tracking ${tracking}`
+          : `Updated to ${FULFILLMENT_LABELS[newFulfill] || newFulfill} via Web Admin`),
+      actorUid: state.user?.uid || "admin",
+      occurredAt: clientSafeNow
+    });
+  }
+
+  if (newPay !== order.paymentStatus) {
+    paymentEvents.push({
+      status: newPay,
+      method: order.paymentMethod || "UPI",
+      reference: order.paymentReference || "",
+      note: note || `Payment marked ${PAYMENT_LABELS[newPay] || newPay}`,
+      occurredAt: clientSafeNow
+    });
+  }
+
+  const stageRank = {
+    ORDER_CONFIRMED: 0,
+    PAYMENT_VERIFIED: 1,
+    SUBMITTED_TO_FULFILMENT: 2,
+    IN_PRODUCTION: 3,
+    SHIPPED: 4,
+    OUT_FOR_DELIVERY: 5,
+    DELIVERED: 6
+  };
+  const rank = stageRank[newFulfill] ?? -1;
+
+  const updatePayload = {
+    paymentStatus: newPay,
+    fulfillmentStatus: newFulfill,
+    qikinkSyncStatus: newSync,
+    courierName: courier,
+    trackingNumber: tracking,
+    paymentVerifiedAt:
+      order.paymentVerifiedAt || (newPay === "PAID" || rank >= 1 ? serverTimestamp() : null),
+    submittedToFulfilmentAt:
+      order.submittedToFulfilmentAt || (rank >= 2 ? serverTimestamp() : null),
+    inProductionAt: order.inProductionAt || (rank >= 3 ? serverTimestamp() : null),
+    shippedAt: order.shippedAt || (rank >= 4 ? serverTimestamp() : null),
+    outForDeliveryAt: order.outForDeliveryAt || (rank >= 5 ? serverTimestamp() : null),
+    deliveredAt: order.deliveredAt || (rank >= 6 ? serverTimestamp() : null),
+    statusHistory: statusHistory.slice(-40),
+    paymentEvents: paymentEvents.slice(-40),
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await updateDoc(doc(db, "orders", orderId), updatePayload);
+    await recordAuditLog(
+      "ORDER_UPDATED",
+      "ORDER",
+      orderId,
+      `Order ${order.orderNumber}: pay=${newPay}, stage=${newFulfill}, qikink=${newSync}${
+        tracking ? `, AWB=${tracking}` : ""
+      }`
+    );
+    $("modal-order").classList.add("hidden");
+    showToast(`Order ${order.orderNumber} updated`);
+  } catch (err) {
+    showDashboardError(`Failed to update order: ${err.message}`);
+  }
+}
+
+async function quickQueueOrderForPod(orderId) {
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return;
+  const nextStage =
+    order.fulfillmentStatus === "ORDER_CONFIRMED" || order.fulfillmentStatus === "PAYMENT_VERIFIED"
+      ? "SUBMITTED_TO_FULFILMENT"
+      : order.fulfillmentStatus;
+  const clientSafeNow = Timestamp.fromMillis(Date.now() - 1000);
+  const statusHistory = Array.isArray(order.statusHistory) ? [...order.statusHistory] : [];
+  statusHistory.push({
+    status: nextStage,
+    label: FULFILLMENT_LABELS[nextStage] || nextStage,
+    note: "Queued for Qikink POD via Web Admin Console",
+    actorUid: state.user?.uid || "admin",
+    occurredAt: clientSafeNow
+  });
+
+  try {
+    await updateDoc(doc(db, "orders", orderId), {
+      qikinkSyncStatus: "QUEUED",
+      fulfillmentStatus: nextStage,
+      submittedToFulfilmentAt: order.submittedToFulfilmentAt || serverTimestamp(),
+      statusHistory: statusHistory.slice(-40),
+      updatedAt: serverTimestamp()
+    });
+    await recordAuditLog("ORDER_POD_QUEUED", "ORDER", orderId, `Queued ${order.orderNumber} for Qikink POD`);
+    showToast(`${order.orderNumber} queued for Qikink POD`);
+  } catch (err) {
+    showDashboardError(`Failed to queue order: ${err.message}`);
+  }
+}
+
+// ============================================================================
+// PRODUCT EDITOR MODAL
+// ============================================================================
+function renderSizeSpecPreview() {
+  const rows = state.editingSizeMeasurements || [];
+  const src = state.editingProductSpecSource || $("prod-size-source").value || "No spec source";
+  if (rows.length === 0) {
+    $("prod-size-spec-preview").innerHTML = `<span class="muted">${escapeHtml(src)} · 0 measurement rows</span>`;
+    return;
+  }
+  const summary = rows
+    .map((r) => {
+      const parts = [r.size];
+      if (r.chestIn) parts.push(`Chest ${r.chestIn}`);
+      if (r.shoulderIn) parts.push(`Shld ${r.shoulderIn}`);
+      if (r.lengthIn) parts.push(`Len ${r.lengthIn}`);
+      if (r.sleeveIn) parts.push(`Slv ${r.sleeveIn}`);
+      if (r.waistIn) parts.push(`Waist ${r.waistIn}`);
+      if (r.outseamIn) parts.push(`Out ${r.outseamIn}`);
+      return parts.join(" · ");
+    })
+    .join("<br />");
+  $("prod-size-spec-preview").innerHTML = `<div class="mono" style="margin-bottom:4px;">${escapeHtml(
+    src
+  )}</div><div class="mono muted" style="text-transform:none;">${summary}</div>`;
+}
+
+function openProductModal(productId = null) {
+  const prod = productId ? state.products.find((p) => p.id === productId) : null;
+  $("modal-product-title").textContent = prod ? `EDIT: ${prod.name}` : "NEW PRODUCT";
+  $("prod-id").value = prod ? prod.id : "";
+  $("prod-name").value = prod?.name || "";
+  $("prod-category").value = prod?.category || state.collections[0]?.name || "Hoodies";
+  $("prod-description").value = prod?.description || "";
+  $("prod-price").value = prod?.priceInr ?? 1999;
+  $("prod-compare-price").value = prod?.compareAtPriceInr ?? "";
+  $("prod-stock").value = prod?.stockCount ?? 25;
+  $("prod-colors").value = (prod?.colors || ["Obsidian"]).join(", ");
+  $("prod-sizes").value = (prod?.sizes || ["S", "M", "L", "XL"]).join(", ");
+  $("prod-popularity").value = prod?.popularityScore ?? 60;
+  $("prod-fallback-key").value = prod?.fallbackKey || "none";
+  $("prod-qikink-sku").value = prod?.qikinkSkuPrefix || "";
+  $("prod-qikink-design").value = prod?.qikinkDesignId || "";
+  $("prod-fit-type").value = prod?.fitType || "";
+  $("prod-size-source").value = prod?.sizeChartSource || "";
+  $("prod-fit-note").value = prod?.fitNote || "";
+  $("prod-image-urls").value = (prod?.imageUrls || []).join("\n");
+
+  const colorImagesMap = prod?.colorImages || {};
+  $("prod-color-images").value = Object.entries(colorImagesMap)
+    .map(([col, urls]) => `${col}: ${(urls || []).join(", ")}`)
+    .join("\n");
+
+  $("prod-active").checked = prod ? Boolean(prod.active) : true;
+  $("prod-featured").checked = Boolean(prod?.featured);
+  $("prod-new-arrival").checked = Boolean(prod?.newArrival);
+
+  state.editingSizeMeasurements = Array.isArray(prod?.sizeMeasurements) ? [...prod.sizeMeasurements] : [];
+  state.editingProductSpecSource = prod?.sizeChartSource || "";
+  renderSizeSpecPreview();
+
+  $("modal-product").classList.remove("hidden");
+}
+
+function applyQikinkPreset(presetKey) {
+  if (presetKey === "CLEAR") {
+    state.editingSizeMeasurements = [];
+    state.editingProductSpecSource = "Supplier/manufacturer measurement sheet pending upload";
+    $("prod-size-source").value = state.editingProductSpecSource;
+    renderSizeSpecPreview();
+    return;
+  }
+  const preset = QIKINK_PRESETS[presetKey];
+  if (!preset) return;
+  $("prod-fit-type").value = preset.fitType;
+  $("prod-fit-note").value = preset.fitNote;
+  $("prod-size-source").value = preset.sourceLabel;
+  state.editingProductSpecSource = preset.sourceLabel;
+  state.editingSizeMeasurements = preset.rows.map((r) => ({ ...r }));
+  renderSizeSpecPreview();
+}
+
+async function saveProductForm(e) {
+  e.preventDefault();
+  const existingId = $("prod-id").value.trim();
+  const existing = existingId ? state.products.find((p) => p.id === existingId) : null;
+  const name = $("prod-name").value.trim();
+  const productId = existingId || slugifyId(name);
+
+  const colors = $("prod-colors")
+    .value.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 10);
+  const sizes = $("prod-sizes")
+    .value.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 10);
+
+  if (!name || colors.length === 0 || sizes.length === 0) {
+    showToast("Product name, at least 1 colour, and 1 size are required.");
+    return;
+  }
+
+  const imageUrls = $("prod-image-urls")
+    .value.split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  const colorImages = {};
+  $("prod-color-images")
+    .value.split(/\r?\n/)
+    .forEach((line) => {
+      const idx = line.indexOf(":");
+      if (idx > 0) {
+        const col = line.slice(0, idx).trim();
+        const urls = line
+          .slice(idx + 1)
+          .split(",")
+          .map((u) => u.trim())
+          .filter(Boolean)
+          .slice(0, 8);
+        if (col && urls.length > 0) colorImages[col] = urls;
+      }
+    });
+
+  const compareRaw = $("prod-compare-price").value.trim();
+  const compareAtPriceInr = compareRaw === "" ? null : Number(compareRaw);
+
+  const payload = {
+    name: name.slice(0, 100),
+    category: $("prod-category").value.trim().slice(0, 60),
+    description: $("prod-description").value.trim().slice(0, 1200),
+    fitType: $("prod-fit-type").value.trim().slice(0, 60),
+    fitNote: $("prod-fit-note").value.trim().slice(0, 500),
+    sizeChartSource: $("prod-size-source").value.trim().slice(0, 160),
+    sizeMeasurements: state.editingSizeMeasurements.slice(0, 12),
+    priceInr: Number($("prod-price").value),
+    compareAtPriceInr: Number.isFinite(compareAtPriceInr) ? compareAtPriceInr : null,
+    colors,
+    colorImages,
+    sizes,
+    stockCount: Math.trunc(Number($("prod-stock").value || 0)),
+    imageUrls,
+    fallbackKey: ($("prod-fallback-key").value.trim() || "none").slice(0, 40),
+    featured: $("prod-featured").checked,
+    newArrival: $("prod-new-arrival").checked,
+    popularityScore: Math.trunc(Number($("prod-popularity").value || 0)),
+    qikinkSkuPrefix: $("prod-qikink-sku").value.trim().slice(0, 64),
+    qikinkDesignId: $("prod-qikink-design").value.trim().slice(0, 64),
+    active: $("prod-active").checked,
+    createdAt: existing?.createdAt || serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await setDoc(doc(db, "products", productId), payload);
+    await recordAuditLog(
+      existing ? "PRODUCT_UPDATED" : "PRODUCT_CREATED",
+      "PRODUCT",
+      productId,
+      `${existing ? "Updated" : "Created"} product ${payload.name} (${formatInr(payload.priceInr)})`
+    );
+    $("modal-product").classList.add("hidden");
+    showToast(`Saved product ${payload.name}`);
+  } catch (err) {
+    showDashboardError(`Failed to save product: ${err.message}`);
+  }
+}
+
+async function deleteProductById(productId) {
+  const prod = state.products.find((p) => p.id === productId);
+  if (!confirm(`Delete product "${prod?.name || productId}" permanently from catalog?`)) return;
+  try {
+    await deleteDoc(doc(db, "products", productId));
+    await recordAuditLog("PRODUCT_DELETED", "PRODUCT", productId, `Deleted product ${prod?.name || productId}`);
+    showToast("Product deleted");
+  } catch (err) {
+    showDashboardError(`Failed to delete product: ${err.message}`);
+  }
+}
+
+// ============================================================================
+// COLLECTION EDITOR MODAL
+// ============================================================================
+function openCollectionModal(colId = null) {
+  const col = colId ? state.collections.find((c) => c.id === colId) : null;
+  $("modal-collection-title").textContent = col ? `EDIT COLLECTION: ${col.name}` : "NEW COLLECTION";
+  $("col-id").value = col ? col.id : "";
+  $("col-name").value = col?.name || "";
+  $("col-slug").value = col?.slug || "";
+  $("col-description").value = col?.description || "";
+  $("col-order").value = col?.displayOrder ?? state.collections.length + 1;
+  $("col-active").checked = col ? Boolean(col.active) : true;
+  $("modal-collection").classList.remove("hidden");
+}
+
+async function saveCollectionForm(e) {
+  e.preventDefault();
+  const existingId = $("col-id").value.trim();
+  const existing = existingId ? state.collections.find((c) => c.id === existingId) : null;
+  const name = $("col-name").value.trim().slice(0, 60);
+  const slug = slugifyId($("col-slug").value.trim() || name).slice(0, 60);
+  const colId = existingId || slug;
+
+  const payload = {
+    name,
+    slug,
+    description: $("col-description").value.trim().slice(0, 300),
+    displayOrder: Math.trunc(Number($("col-order").value || 0)),
+    active: $("col-active").checked,
+    createdAt: existing?.createdAt || serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await setDoc(doc(db, "collections", colId), payload);
+    await recordAuditLog(
+      existing ? "COLLECTION_UPDATED" : "COLLECTION_CREATED",
+      "COLLECTION",
+      colId,
+      `${existing ? "Updated" : "Created"} collection ${name}`
+    );
+    $("modal-collection").classList.add("hidden");
+    showToast(`Saved collection ${name}`);
+  } catch (err) {
+    showDashboardError(`Failed to save collection: ${err.message}`);
+  }
+}
+
+async function deleteCollectionById(colId) {
+  const col = state.collections.find((c) => c.id === colId);
+  if (!confirm(`Delete collection "${col?.name || colId}"?`)) return;
+  try {
+    await deleteDoc(doc(db, "collections", colId));
+    await recordAuditLog("COLLECTION_DELETED", "COLLECTION", colId, `Deleted collection ${col?.name || colId}`);
+    showToast("Collection deleted");
+  } catch (err) {
+    showDashboardError(`Failed to delete collection: ${err.message}`);
+  }
+}
+
+// ============================================================================
+// STOREFRONT CONFIG SAVE & NEWSLETTER CSV EXPORT
+// ============================================================================
+async function saveStorefrontConfigForm(e) {
+  e.preventDefault();
+  const payload = {
+    announcementText: $("cfg-announcement").value.trim().slice(0, 200),
+    announcementActive: $("cfg-announcement-active").checked,
+    heroHeadline: $("cfg-hero-headline").value.trim().slice(0, 120),
+    heroSubheadline: $("cfg-hero-subheadline").value.trim().slice(0, 200),
+    storyHeadline: $("cfg-story-headline").value.trim().slice(0, 120),
+    storyBody: $("cfg-story-body").value.trim().slice(0, 1500),
+    codEnabled: $("cfg-cod-enabled").checked,
+    shippingFeeInr: Number($("cfg-shipping-fee").value || 0),
+    freeShippingThresholdInr: Number($("cfg-free-threshold").value || 0),
+    taxRatePercent: Number($("cfg-tax-rate").value || 0),
+    supportEmailPlaceholder: $("cfg-support-email").value.trim().slice(0, 160),
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    await setDoc(doc(db, "store_config", "main"), payload);
+    await recordAuditLog(
+      "STORE_CONFIG_UPDATED",
+      "STORE_CONFIG",
+      "main",
+      `Updated announcement, hero copy, shipping/GST & COD=${payload.codEnabled}`
+    );
+    showToast("Storefront configuration saved live");
+  } catch (err) {
+    showDashboardError(`Failed to save storefront config: ${err.message}`);
+  }
+}
+
+function exportSubscribersCsv() {
+  if (state.subscribers.length === 0) {
+    showToast("No subscribers to export.");
+    return;
+  }
+  const lines = ["email,userId,createdAt"];
+  state.subscribers.forEach((s) => {
+    const dt = tsToMillis(s.createdAt) ? new Date(tsToMillis(s.createdAt)).toISOString() : "";
+    lines.push(`"${String(s.email || "").replace(/"/g, '""')}","${String(s.userId || "")}","${dt}"`);
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "the_void_label_subscribers.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================================
+// NAVIGATION & EVENT WIRING
+// ============================================================================
+function switchTab(tabKey) {
+  state.activeTab = tabKey;
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === tabKey);
+  });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.id !== `tab-${tabKey}`);
+  });
+}
+
+function wireEvents() {
+  $("btn-google-signin").addEventListener("click", handleGoogleSignIn);
+  $("btn-complete-owner-setup").addEventListener("click", completeOwnerSetup);
+  $("btn-setup-signout").addEventListener("click", handleSignOut);
+  $("btn-denied-signout").addEventListener("click", handleSignOut);
+  $("btn-signout").addEventListener("click", handleSignOut);
+  $("btn-seed-sync").addEventListener("click", seedOrSyncStoreDefaults);
+
+  // Tab navigation
+  $("admin-tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".tab-btn");
+    if (btn?.dataset.tab) switchTab(btn.dataset.tab);
+  });
+  document.body.addEventListener("click", (e) => {
+    const jump = e.target.closest("[data-jump-tab]");
+    if (jump) switchTab(jump.dataset.jumpTab);
+
+    const manageOrderBtn = e.target.closest("[data-manage-order]");
+    if (manageOrderBtn) openOrderModal(manageOrderBtn.dataset.manageOrder);
+
+    const queuePodBtn = e.target.closest("[data-queue-pod]");
+    if (queuePodBtn) quickQueueOrderForPod(queuePodBtn.dataset.queuePod);
+
+    const editProdBtn = e.target.closest("[data-edit-prod]");
+    if (editProdBtn) openProductModal(editProdBtn.dataset.editProd);
+
+    const delProdBtn = e.target.closest("[data-del-prod]");
+    if (delProdBtn) deleteProductById(delProdBtn.dataset.delProd);
+
+    const editColBtn = e.target.closest("[data-edit-col]");
+    if (editColBtn) openCollectionModal(editColBtn.dataset.editCol);
+
+    const delColBtn = e.target.closest("[data-del-col]");
+    if (delColBtn) deleteCollectionById(delColBtn.dataset.delCol);
+
+    const toggleCustBtn = e.target.closest("[data-toggle-cust]");
+    if (toggleCustBtn) {
+      const cid = toggleCustBtn.dataset.toggleCust;
+      if (state.expandedCustomerIds.has(cid)) state.expandedCustomerIds.delete(cid);
+      else state.expandedCustomerIds.add(cid);
+      renderCustomersTab();
+    }
+  });
+
+  // Filters
+  $("orders-search").addEventListener("input", (e) => {
+    state.filters.orderQuery = e.target.value;
+    renderOrdersTab();
+  });
+  $("orders-pay-filter").addEventListener("change", (e) => {
+    state.filters.orderPay = e.target.value;
+    renderOrdersTab();
+  });
+  $("orders-fulfill-filter").addEventListener("change", (e) => {
+    state.filters.orderFulfill = e.target.value;
+    renderOrdersTab();
+  });
+  $("orders-date-chips").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-range]");
+    if (!chip) return;
+    state.filters.orderRange = chip.dataset.range;
+    $("orders-date-chips")
+      .querySelectorAll(".chip")
+      .forEach((c) => c.classList.toggle("active", c === chip));
+    renderOrdersTab();
+  });
+
+  $("fulfilment-filter-chips").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-pod]");
+    if (!chip) return;
+    state.filters.podFilter = chip.dataset.pod;
+    $("fulfilment-filter-chips")
+      .querySelectorAll(".chip")
+      .forEach((c) => c.classList.toggle("active", c === chip));
+    renderFulfilmentTab();
+  });
+
+  $("products-search").addEventListener("input", (e) => {
+    state.filters.productQuery = e.target.value;
+    renderProductsTab();
+  });
+  $("products-cat-filter").addEventListener("change", (e) => {
+    state.filters.productCategory = e.target.value;
+    renderProductsTab();
+  });
+  $("customers-search").addEventListener("input", (e) => {
+    state.filters.customerQuery = e.target.value;
+    renderCustomersTab();
+  });
+
+  // Modals & Forms
+  $("btn-close-order-modal").addEventListener("click", () => $("modal-order").classList.add("hidden"));
+  $("btn-cancel-order-modal").addEventListener("click", () => $("modal-order").classList.add("hidden"));
+  $("form-order-update").addEventListener("submit", saveOrderUpdate);
+
+  $("btn-new-product").addEventListener("click", () => openProductModal(null));
+  $("btn-close-product-modal").addEventListener("click", () => $("modal-product").classList.add("hidden"));
+  $("btn-cancel-product-modal").addEventListener("click", () => $("modal-product").classList.add("hidden"));
+  $("form-product-save").addEventListener("submit", saveProductForm);
+  $("fit-type-chips").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-fit]");
+    if (chip) $("prod-fit-type").value = chip.dataset.fit;
+  });
+  $("qikink-preset-buttons").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-preset]");
+    if (chip) applyQikinkPreset(chip.dataset.preset);
+  });
+
+  $("btn-new-collection").addEventListener("click", () => openCollectionModal(null));
+  $("btn-close-collection-modal").addEventListener("click", () => $("modal-collection").classList.add("hidden"));
+  $("btn-cancel-collection-modal").addEventListener("click", () => $("modal-collection").classList.add("hidden"));
+  $("form-collection-save").addEventListener("submit", saveCollectionForm);
+
+  $("storefront-config-form").addEventListener("submit", saveStorefrontConfigForm);
+  $("btn-export-subscribers").addEventListener("click", exportSubscribersCsv);
+}
+
+wireEvents();
+onAuthStateChanged(auth, verifyAdminSession);

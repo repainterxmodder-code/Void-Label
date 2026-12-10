@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Storefront configuration including announcement bar, hero copy, brand story, shipping, tax, and COD settings.",
+      "type": "object",
+      "properties": {
+        "announcementText": { "type": "string" },
+        "announcementActive": { "type": "boolean" },
+        "heroHeadline": { "type": "string" },
+        "heroSubheadline": { "type": "string" },
+        "storyHeadline": { "type": "string" },
+        "storyBody": { "type": "string" },
+        "codEnabled": { "type": "boolean" },
+        "shippingFeeInr": { "type": "number" },
+        "freeShippingThresholdInr": { "type": "number" },
+        "taxRatePercent": { "type": "number" },
+        "supportEmailPlaceholder": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["announcementText", "announcementActive", "heroHeadline", "heroSubheadline", "codEnabled", "shippingFeeInr", "freeShippingThresholdInr", "taxRatePercent", "updatedAt"]
+    },
+    "StoreCollection": {
+      "title": "StoreCollection",
+      "description": "Editable product category and featured collection metadata.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "displayOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "displayOrder", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item with pricing, variants, inventory, and Qikink SKU mapping fields.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "fitType": { "type": "string" },
+        "fitNote": { "type": "string" },
+        "sizeChartSource": { "type": "string" },
+        "sizeMeasurements": { "type": "array" },
+        "priceInr": { "type": "number" },
+        "compareAtPriceInr": { "type": "number" },
+        "colors": { "type": "array" },
+        "colorImages": { "type": "object" },
+        "sizes": { "type": "array" },
+        "stockCount": { "type": "integer" },
+        "imageUrls": { "type": "array" },
+        "fallbackKey": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "newArrival": { "type": "boolean" },
+        "popularityScore": { "type": "integer" },
+        "qikinkSkuPrefix": { "type": "string" },
+        "qikinkDesignId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "priceInr", "colors", "sizes", "stockCount", "imageUrls", "fallbackKey", "featured", "newArrival", "popularityScore", "active", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile record isolated per authenticated user and viewable by verified store owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "SavedAddress": {
+      "title": "SavedAddress",
+      "description": "Customer saved Indian shipping address.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "streetAddress": { "type": "string" },
+        "city": { "type": "string" },
+        "stateName": { "type": "string" },
+        "pinCode": { "type": "string" },
+        "deliveryInstructions": { "type": "string" },
+        "defaultAddress": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "fullName", "phone", "streetAddress", "city", "stateName", "pinCode", "defaultAddress", "createdAt", "updatedAt"]
+    },
+    "CartItemRecord": {
+      "title": "CartItemRecord",
+      "description": "Persisted shopping cart line item under a customer account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "category": { "type": "string" },
+        "selectedSize": { "type": "string" },
+        "selectedColor": { "type": "string" },
+        "unitPriceInr": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "imageUrl": { "type": "string" },
+        "fallbackKey": { "type": "string" },
+        "qikinkSku": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "selectedSize", "selectedColor", "unitPriceInr", "quantity", "fallbackKey", "createdAt", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved wishlist product reference under a customer account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "priceInr": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "fallbackKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "priceInr", "fallbackKey", "createdAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer order with preserved line items, payment events, milestone timestamps, courier tracking, and Qikink sync fields.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "streetAddress": { "type": "string" },
+        "city": { "type": "string" },
+        "stateName": { "type": "string" },
+        "pinCode": { "type": "string" },
+        "deliveryInstructions": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotalInr": { "type": "number" },
+        "shippingInr": { "type": "number" },
+        "taxInr": { "type": "number" },
+        "discountInr": { "type": "number" },
+        "promoCode": { "type": "string" },
+        "totalInr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "CARD", "COD"] },
+        "upiApp": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["PENDING_VERIFICATION", "COD_PENDING", "PAID", "FAILED", "CANCELLED", "REFUNDED"] },
+        "paymentReference": { "type": "string" },
+        "fulfillmentStatus": { "type": "string", "enum": ["ORDER_CONFIRMED", "PAYMENT_VERIFIED", "SUBMITTED_TO_FULFILMENT", "IN_PRODUCTION", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"] },
+        "qikinkSyncStatus": { "type": "string", "enum": ["NOT_SUBMITTED", "QUEUED", "FAILED"] },
+        "courierName": { "type": "string" },
+        "trackingNumber": { "type": "string" },
+        "idempotencyKey": { "type": "string" },
+        "paymentVerifiedAt": { "type": "string", "format": "date-time" },
+        "submittedToFulfilmentAt": { "type": "string", "format": "date-time" },
+        "inProductionAt": { "type": "string", "format": "date-time" },
+        "shippedAt": { "type": "string", "format": "date-time" },
+        "outForDeliveryAt": { "type": "string", "format": "date-time" },
+        "deliveredAt": { "type": "string", "format": "date-time" },
+        "statusHistory": { "type": "array" },
+        "paymentEvents": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderNumber", "customerName", "customerEmail", "customerPhone", "streetAddress", "city", "stateName", "pinCode", "items", "subtotalInr", "shippingInr", "taxInr", "discountInr", "totalInr", "paymentMethod", "paymentStatus", "fulfillmentStatus", "qikinkSyncStatus", "idempotencyKey", "createdAt", "updatedAt"]
+    },
+    "AdminOwnerRecord": {
+      "title": "AdminOwnerRecord",
+      "description": "Designated store owner setup record bound to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER"] },
+        "recoveryHint": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrative audit log entries for security and compliance tracking.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetType", "targetId", "summary", "createdAt"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter subscription record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminOwnerRecord" },
+      "description": "Designated store owner role binding."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin action audit trail."
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Storefront announcement, copy, tax/shipping, and COD configuration."
+    },
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/StoreCollection" },
+      "description": "Editable storefront product categories and collections."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Live catalog products managed via /admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profile document."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/SavedAddress" },
+      "description": "Customer saved Indian shipping addresses."
+    },
+    "/users/{userId}/cart/{cartItemId}": {
+      "schema": { "$ref": "#/entities/CartItemRecord" },
+      "description": "Persisted cart items per authenticated user."
+    },
+    "/users/{userId}/wishlist/{productId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Persisted wishlist items per authenticated user."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Customer orders with payment events, milestone timestamps, and Qikink-ready fulfilment tracking."
+    },
+    "/newsletter_subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscriber entries."
+    }
+  }
+}

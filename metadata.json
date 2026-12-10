@@ -1,0 +1,6 @@
+{
+  "name": "The Void Label",
+  "description": "Premium Indian streetwear storefront, editorial lookbook, shopping bag, checkout, customer account, and store admin for The Void Label.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

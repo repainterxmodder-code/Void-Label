@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE VOID LABEL — Private Admin Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- LOADING GATE -->
+  <section id="view-loading" class="auth-wrapper">
+    <div class="auth-card" style="text-align: center;">
+      <div class="auth-brand">
+        <div class="mono muted">PRIVATE ADMINISTRATION CONSOLE</div>
+        <h1>THE VOID LABEL</h1>
+      </div>
+      <p class="mono">VERIFYING ADMIN CREDENTIALS &amp; FIRESTORE CONNECTION...</p>
+    </div>
+  </section>
+
+  <!-- ADMIN GOOGLE LOGIN GATE -->
+  <section id="view-login" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="mono muted">PRIVATE OWNER PORTAL · WEB CONSOLE</div>
+        <h1>THE VOID LABEL</h1>
+        <div class="mono" style="margin-top:4px;">BUILT FOR THE UNSEEN.</div>
+      </div>
+
+      <p style="margin-top:0;">
+        Sign in with the designated owner Google account (<strong>randomguyxd26@gmail.com</strong>) to manage live orders, Qikink POD fulfilment, products, collections, customers, storefront copy, and audit logs.
+      </p>
+
+      <div id="login-error" class="error-banner hidden"></div>
+
+      <button id="btn-google-signin" class="btn btn-primary" style="width:100%; margin-top:8px;">
+        SIGN IN WITH OWNER GOOGLE ACCOUNT
+      </button>
+
+      <div class="info-box" style="margin-top:20px;">
+        <div class="mono" style="margin-bottom:6px;">CONNECTED FIREBASE BACKEND</div>
+        <div class="mono muted" style="text-transform:none; letter-spacing:0.02em;">
+          Project: gen-lang-client-0124116212<br />
+          Database: ai-studio-android-thevoidl-f914b57e-53ac-4c67-90c9-71488433c757
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INITIAL OWNER SETUP GATE -->
+  <section id="view-owner-setup" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="mono muted">FIRST-TIME OWNER INITIALIZATION</div>
+        <h1>ACTIVATE ADMIN ROLE</h1>
+      </div>
+      <p>
+        Verified owner account <strong id="setup-email"></strong> is authenticated, but its role record at <code>admins/{uid}</code> has not been created yet. Complete setup to bind owner permissions across web and mobile backends.
+      </p>
+      <div id="setup-error" class="error-banner hidden"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+        <button id="btn-complete-owner-setup" class="btn btn-primary">ACTIVATE OWNER CONSOLE</button>
+        <button id="btn-setup-signout" class="btn">SIGN OUT</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCESS DENIED GATE -->
+  <section id="view-denied" class="auth-wrapper hidden">
+    <div class="auth-card" style="border-color: var(--void-red);">
+      <div class="auth-brand">
+        <div class="mono" style="color: var(--void-red);">SECURITY RESTRICTED</div>
+        <h1>ACCESS DENIED</h1>
+      </div>
+      <p>
+        Account <strong id="denied-email"></strong> does not have owner or admin authorization for THE VOID LABEL admin portal.
+      </p>
+      <div class="info-box">
+        Customer accounts are blocked from reading or modifying store administration collections via Firebase Security Rules.
+      </div>
+      <button id="btn-denied-signout" class="btn btn-primary">SIGN OUT</button>
+    </div>
+  </section>
+
+  <!-- MAIN ADMIN DASHBOARD -->
+  <div id="view-dashboard" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-title">
+          <strong>THE VOID LABEL · ADMIN CONSOLE</strong>
+          <span class="mono" style="color:#BDB6A8;">
+            OWNER: <span id="admin-owner-email"></span> · LIVE FIRESTORE SYNC
+          </span>
+        </div>
+        <div class="topbar-meta">
+          <button id="btn-seed-sync" class="btn btn-sm">SEED / SYNC CATALOG</button>
+          <button id="btn-signout" class="btn btn-sm">SIGN OUT</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabbar" aria-label="Admin sections">
+      <div class="tabbar-inner" id="admin-tabs">
+        <button class="tab-btn active" data-tab="overview">OVERVIEW</button>
+        <button class="tab-btn" data-tab="orders">ORDERS</button>
+        <button class="tab-btn" data-tab="fulfilment">FULFILMENT (POD)</button>
+        <button class="tab-btn" data-tab="products">PRODUCTS &amp; COLLECTIONS</button>
+        <button class="tab-btn" data-tab="customers">CUSTOMERS &amp; NEWSLETTER</button>
+        <button class="tab-btn" data-tab="storefront">STOREFRONT &amp; CONFIG</button>
+        <button class="tab-btn" data-tab="audit">AUDIT &amp; RECOVERY</button>
+      </div>
+    </nav>
+
+    <main class="workspace">
+      <div id="dashboard-error" class="error-banner hidden"></div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">EXECUTIVE TELEMETRY</div>
+            <h2>STORE OVERVIEW</h2>
+          </div>
+          <div class="mono muted" id="overview-last-sync">STREAM ACTIVE</div>
+        </div>
+        <div id="overview-kpis" class="kpi-grid"></div>
+        <div class="form-grid-2">
+          <div class="panel">
+            <div class="section-head" style="margin-bottom:12px;">
+              <h3>RECENT ORDERS</h3>
+              <button class="btn btn-sm" data-jump-tab="orders">ALL ORDERS →</button>
+            </div>
+            <div id="overview-recent-orders"></div>
+          </div>
+          <div class="panel">
+            <div class="section-head" style="margin-bottom:12px;">
+              <h3>FULFILMENT &amp; STOCK ALERTS</h3>
+              <button class="btn btn-sm" data-jump-tab="fulfilment">FULFILMENT QUEUE →</button>
+            </div>
+            <div id="overview-alerts"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ORDERS -->
+      <section id="tab-orders" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">LIVE ORDER LIFECYCLE &amp; PAYMENTS</div>
+            <h2>ORDERS MANAGEMENT</h2>
+          </div>
+          <div id="orders-count-label" class="mono"></div>
+        </div>
+
+        <div class="panel">
+          <div class="filter-bar">
+            <div style="flex:1; min-width:220px;">
+              <label class="field-label" for="orders-search">SEARCH ORDERS (NUMBER, CUSTOMER, EMAIL, PIN, AWB)</label>
+              <input type="search" id="orders-search" placeholder="e.g. TVL- or Priya or 400001..." />
+            </div>
+            <div style="min-width:190px;">
+              <label class="field-label" for="orders-pay-filter">PAYMENT STATUS</label>
+              <select id="orders-pay-filter">
+                <option value="ALL">ALL PAYMENTS</option>
+                <option value="PENDING_VERIFICATION">Pending Verification</option>
+                <option value="COD_PENDING">COD Pending</option>
+                <option value="PAID">Paid</option>
+                <option value="FAILED">Failed</option>
+                <option value="CANCELLED">Cancelled</option>
+                <option value="REFUNDED">Refunded</option>
+              </select>
+            </div>
+            <div style="min-width:210px;">
+              <label class="field-label" for="orders-fulfill-filter">FULFILMENT STAGE</label>
+              <select id="orders-fulfill-filter">
+                <option value="ALL">ALL STAGES</option>
+                <option value="ORDER_CONFIRMED">Order placed</option>
+                <option value="PAYMENT_VERIFIED">Payment confirmed</option>
+                <option value="SUBMITTED_TO_FULFILMENT">Submitted to fulfilment</option>
+                <option value="IN_PRODUCTION">In production</option>
+                <option value="SHIPPED">Shipped</option>
+                <option value="OUT_FOR_DELIVERY">Out for delivery</option>
+                <option value="DELIVERED">Delivered</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chip-row" id="orders-date-chips">
+            <button class="chip active" data-range="ALL">ALL TIME</button>
+            <button class="chip" data-range="24H">LAST 24H</button>
+            <button class="chip" data-range="7D">LAST 7 DAYS</button>
+            <button class="chip" data-range="30D">LAST 30 DAYS</button>
+          </div>
+        </div>
+
+        <div id="orders-list"></div>
+      </section>
+
+      <!-- TAB 3: FULFILMENT (POD) -->
+      <section id="tab-fulfilment" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">QIKINK PRINT-ON-DEMAND &amp; COURIER TRACKING</div>
+            <h2>FULFILMENT QUEUE</h2>
+          </div>
+        </div>
+
+        <div class="chip-row" id="fulfilment-filter-chips">
+          <button class="chip active" data-pod="ALL">ALL ORDERS</button>
+          <button class="chip" data-pod="AWAITING">AWAITING SUBMISSION</button>
+          <button class="chip" data-pod="QUEUED">QUEUED</button>
+          <button class="chip" data-pod="PRODUCTION">IN PRODUCTION</button>
+          <button class="chip" data-pod="SHIPPED">SHIPPED / DELIVERED</button>
+          <button class="chip" data-pod="FAILED">SYNC FAILED</button>
+        </div>
+
+        <div id="fulfilment-list"></div>
+      </section>
+
+      <!-- TAB 4: PRODUCTS & COLLECTIONS -->
+      <section id="tab-products" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">COLLECTIONS, PRODUCT IMAGERY, FIT SPECS &amp; SKUS</div>
+            <h2>CATALOG ADMINISTRATION</h2>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-new-collection" class="btn">+ NEW COLLECTION</button>
+            <button id="btn-new-product" class="btn btn-primary">+ NEW PRODUCT</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head" style="margin-bottom:12px;">
+            <h3>COLLECTIONS (<span id="collections-count">0</span>)</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ORDER</th>
+                  <th>NAME / SLUG</th>
+                  <th>DESCRIPTION</th>
+                  <th>STATUS</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="collections-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="filter-bar">
+            <div style="flex:1; min-width:220px;">
+              <label class="field-label" for="products-search">FILTER CATALOG</label>
+              <input type="search" id="products-search" placeholder="Search by product name, SKU prefix, design ID..." />
+            </div>
+            <div style="min-width:200px;">
+              <label class="field-label" for="products-cat-filter">CATEGORY</label>
+              <select id="products-cat-filter">
+                <option value="ALL">ALL CATEGORIES</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="products-grid" class="catalog-grid"></div>
+      </section>
+
+      <!-- TAB 5: CUSTOMERS & SUBSCRIBERS -->
+      <section id="tab-customers" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">CUSTOMER ACCOUNTS &amp; DISPATCH SUBSCRIBERS</div>
+            <h2>CUSTOMERS &amp; NEWSLETTER</h2>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="filter-bar">
+            <div style="flex:1; min-width:240px;">
+              <label class="field-label" for="customers-search">SEARCH CUSTOMERS (NAME, EMAIL, PHONE)</label>
+              <input type="search" id="customers-search" placeholder="Search registered customers..." />
+            </div>
+          </div>
+          <div id="customers-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head" style="margin-bottom:12px;">
+            <div>
+              <h3>NEWSLETTER SUBSCRIBERS (<span id="subscribers-count">0</span>)</h3>
+              <div class="mono muted">OPT-IN EMAIL LIST FROM STOREFRONT FOOTER</div>
+            </div>
+            <button id="btn-export-subscribers" class="btn btn-sm">EXPORT CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>EMAIL</th>
+                  <th>USER ID</th>
+                  <th>SUBSCRIBED AT</th>
+                </tr>
+              </thead>
+              <tbody id="subscribers-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: STOREFRONT & CONFIG -->
+      <section id="tab-storefront" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">LIVE STOREFRONT BANNER, HERO COPY, SHIPPING, GST &amp; COD</div>
+            <h2>STOREFRONT CONFIGURATION</h2>
+          </div>
+        </div>
+
+        <form id="storefront-config-form" class="panel">
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="cfg-announcement">ANNOUNCEMENT BAR TEXT</label>
+              <input type="text" id="cfg-announcement" maxlength="200" required />
+            </div>
+            <div style="display:flex; align-items:flex-end; padding-bottom:10px;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="cfg-announcement-active" />
+                SHOW ANNOUNCEMENT BAR ON STOREFRONT
+              </label>
+            </div>
+            <div>
+              <label class="field-label" for="cfg-hero-headline">HERO HEADLINE</label>
+              <input type="text" id="cfg-hero-headline" maxlength="120" required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-hero-subheadline">HERO SUBHEADLINE</label>
+              <input type="text" id="cfg-hero-subheadline" maxlength="200" />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-story-headline">BRAND STORY HEADLINE</label>
+              <input type="text" id="cfg-story-headline" maxlength="120" />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-support-email">SUPPORT EMAIL / CONCIERGE PLACEHOLDER</label>
+              <input type="text" id="cfg-support-email" maxlength="160" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label class="field-label" for="cfg-story-body">BRAND STORY COPY</label>
+            <textarea id="cfg-story-body" maxlength="1500"></textarea>
+          </div>
+
+          <div class="form-grid-3" style="margin-top:14px;">
+            <div>
+              <label class="field-label" for="cfg-shipping-fee">SHIPPING FEE (INR)</label>
+              <input type="number" id="cfg-shipping-fee" min="0" max="5000" step="1" required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-free-threshold">FREE SHIPPING THRESHOLD (INR)</label>
+              <input type="number" id="cfg-free-threshold" min="0" max="100000" step="1" required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-tax-rate">GST / TAX RATE (%)</label>
+              <input type="number" id="cfg-tax-rate" min="0" max="40" step="0.5" required />
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="cfg-cod-enabled" />
+              ENABLE CASH ON DELIVERY (COD) AT CHECKOUT
+            </label>
+            <button type="submit" class="btn btn-primary">SAVE STOREFRONT CONFIGURATION</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 7: AUDIT & RECOVERY -->
+      <section id="tab-audit" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">SECURITY AUDIT TRAIL &amp; OWNER ROLE METADATA</div>
+            <h2>AUDIT LOGS &amp; RECOVERY</h2>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-bottom:10px;">OWNER ACCOUNT &amp; HOSTING BINDING</h3>
+          <div id="owner-recovery-details" class="info-box" style="margin:0;"></div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-bottom:12px;">RECENT ADMIN AUDIT LOGS (IMMUTABLE)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>TIMESTAMP</th>
+                  <th>ACTION</th>
+                  <th>TARGET</th>
+                  <th>SUMMARY</th>
+                  <th>ACTOR</th>
+                </tr>
+              </thead>
+              <tbody id="audit-logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ORDER MANAGEMENT MODAL -->
+  <div id="modal-order" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="mono muted">ORDER LIFECYCLE &amp; TRACKING CONTROL</div>
+          <h3 id="modal-order-title">ORDER</h3>
+        </div>
+        <button id="btn-close-order-modal" class="btn btn-sm">CLOSE</button>
+      </div>
+
+      <div id="modal-order-summary" class="info-box" style="margin-top:0;"></div>
+
+      <form id="form-order-update">
+        <input type="hidden" id="ord-id" />
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="ord-payment-status">PAYMENT STATUS</label>
+            <select id="ord-payment-status">
+              <option value="PENDING_VERIFICATION">Pending Verification</option>
+              <option value="COD_PENDING">COD Pending Collection</option>
+              <option value="PAID">Payment Confirmed (PAID)</option>
+              <option value="FAILED">Payment Failed</option>
+              <option value="CANCELLED">Payment Cancelled</option>
+              <option value="REFUNDED">Refunded</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="ord-fulfillment-status">FULFILMENT STAGE</label>
+            <select id="ord-fulfillment-status">
+              <option value="ORDER_CONFIRMED">1. Order placed</option>
+              <option value="PAYMENT_VERIFIED">2. Payment confirmed</option>
+              <option value="SUBMITTED_TO_FULFILMENT">3. Submitted to fulfilment</option>
+              <option value="IN_PRODUCTION">4. In production</option>
+              <option value="SHIPPED">5. Shipped</option>
+              <option value="OUT_FOR_DELIVERY">6. Out for delivery</option>
+              <option value="DELIVERED">7. Delivered</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="ord-qikink-sync">QIKINK POD SYNC STATUS</label>
+            <select id="ord-qikink-sync">
+              <option value="NOT_SUBMITTED">Not Submitted</option>
+              <option value="QUEUED">Queued for Qikink</option>
+              <option value="FAILED">Sync Failed</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="ord-courier-name">COURIER NAME</label>
+            <input type="text" id="ord-courier-name" maxlength="80" placeholder="e.g. Delhivery, Blue Dart" />
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label" for="ord-tracking-number">TRACKING / AWB NUMBER</label>
+            <input type="text" id="ord-tracking-number" maxlength="80" placeholder="Leave blank if not dispatched" />
+          </div>
+          <div>
+            <label class="field-label" for="ord-note">TIMELINE NOTE (OPTIONAL)</label>
+            <input type="text" id="ord-note" maxlength="180" placeholder="e.g. Dispatched via Delhivery Air" />
+          </div>
+        </div>
+
+        <div id="modal-order-milestones" class="info-box"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+          <button type="button" id="btn-cancel-order-modal" class="btn">CANCEL</button>
+          <button type="submit" class="btn btn-primary">SAVE ORDER UPDATE</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRODUCT EDITOR MODAL -->
+  <div id="modal-product" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="mono muted">CATALOG SKU, FIT &amp; PRODUCT-SPECIFIC MEDIA</div>
+          <h3 id="modal-product-title">EDIT PRODUCT</h3>
+        </div>
+        <button id="btn-close-product-modal" class="btn btn-sm">CLOSE</button>
+      </div>
+
+      <form id="form-product-save">
+        <input type="hidden" id="prod-id" />
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="prod-name">PRODUCT NAME *</label>
+            <input type="text" id="prod-name" maxlength="100" required />
+          </div>
+          <div>
+            <label class="field-label" for="prod-category">CATEGORY *</label>
+            <input type="text" id="prod-category" list="category-datalist" maxlength="60" required />
+            <datalist id="category-datalist"></datalist>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label class="field-label" for="prod-description">DESCRIPTION</label>
+          <textarea id="prod-description" maxlength="1200"></textarea>
+        </div>
+
+        <div class="form-grid-3" style="margin-top:12px;">
+          <div>
+            <label class="field-label" for="prod-price">PRICE (INR) *</label>
+            <input type="number" id="prod-price" min="1" max="500000" step="1" required />
+          </div>
+          <div>
+            <label class="field-label" for="prod-compare-price">COMPARE-AT PRICE (OPTIONAL)</label>
+            <input type="number" id="prod-compare-price" min="0" max="500000" step="1" />
+          </div>
+          <div>
+            <label class="field-label" for="prod-stock">STOCK COUNT *</label>
+            <input type="number" id="prod-stock" min="0" max="100000" step="1" required />
+          </div>
+        </div>
+
+        <div class="form-grid-3" style="margin-top:12px;">
+          <div>
+            <label class="field-label" for="prod-colors">COLOURS (COMMA SEPARATED) *</label>
+            <input type="text" id="prod-colors" placeholder="Obsidian, Charcoal" required />
+          </div>
+          <div>
+            <label class="field-label" for="prod-sizes">SIZES (COMMA SEPARATED) *</label>
+            <input type="text" id="prod-sizes" placeholder="S, M, L, XL" required />
+          </div>
+          <div>
+            <label class="field-label" for="prod-popularity">POPULARITY SCORE</label>
+            <input type="number" id="prod-popularity" min="0" max="1000000" step="1" value="50" />
+          </div>
+        </div>
+
+        <div class="form-grid-3" style="margin-top:12px;">
+          <div>
+            <label class="field-label" for="prod-fallback-key">STUDIO ASSET KEY</label>
+            <input type="text" id="prod-fallback-key" maxlength="40" value="none" />
+          </div>
+          <div>
+            <label class="field-label" for="prod-qikink-sku">QIKINK SKU PREFIX</label>
+            <input type="text" id="prod-qikink-sku" maxlength="64" placeholder="TVL-HD-520" />
+          </div>
+          <div>
+            <label class="field-label" for="prod-qikink-design">QIKINK DESIGN ID</label>
+            <input type="text" id="prod-qikink-design" maxlength="64" placeholder="DES-HD-001" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px; border-top:1px solid var(--void-border); padding-top:14px;">
+          <label class="field-label">FIT TYPE &amp; SUPPLIER SIZE SPECIFICATION</label>
+          <div class="chip-row" id="fit-type-chips">
+            <button type="button" class="chip" data-fit="Regular Fit">Regular Fit</button>
+            <button type="button" class="chip" data-fit="Oversized Fit">Oversized Fit</button>
+            <button type="button" class="chip" data-fit="Relaxed Fit">Relaxed Fit</button>
+            <button type="button" class="chip" data-fit="Tailored Wide Fit">Tailored Wide Fit</button>
+            <button type="button" class="chip" data-fit="Relaxed Layering Fit">Relaxed Layering Fit</button>
+            <button type="button" class="chip" data-fit="Boxy Cropped Fit">Boxy Cropped Fit</button>
+          </div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="prod-fit-type">FIT TYPE</label>
+              <input type="text" id="prod-fit-type" maxlength="60" />
+            </div>
+            <div>
+              <label class="field-label" for="prod-size-source">SIZE CHART SOURCE</label>
+              <input type="text" id="prod-size-source" maxlength="160" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label class="field-label" for="prod-fit-note">FIT GUIDANCE NOTE</label>
+            <input type="text" id="prod-fit-note" maxlength="500" />
+          </div>
+
+          <div style="margin-top:10px;">
+            <label class="field-label">APPLY QIKINK MANUFACTURER SIZE PRESET</label>
+            <div class="chip-row" id="qikink-preset-buttons">
+              <button type="button" class="chip" data-preset="REGULAR_TEE">Regular Tee</button>
+              <button type="button" class="chip" data-preset="OVERSIZED_TEE">Oversized Tee</button>
+              <button type="button" class="chip" data-preset="OVERSIZED_HOODIE">Oversized Hoodie</button>
+              <button type="button" class="chip" data-preset="UNISEX_SWEATSHIRT">Unisex Sweatshirt</button>
+              <button type="button" class="chip" data-preset="JOGGERS_PANTS">Joggers / Pants</button>
+              <button type="button" class="chip" data-preset="VARSITY_JACKET">Varsity Jacket</button>
+              <button type="button" class="chip" data-preset="CLEAR">Clear Spec</button>
+            </div>
+            <div id="prod-size-spec-preview" class="info-box" style="margin:6px 0 0 0;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; border-top:1px solid var(--void-border); padding-top:14px;">
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="prod-image-urls">GALLERY IMAGE URLS (ONE PER LINE, MAX 8)</label>
+              <textarea id="prod-image-urls" placeholder="https://... (front, back, detail)"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="prod-color-images">COLOUR-SPECIFIC IMAGES (Colour: url1, url2 per line)</label>
+              <textarea id="prod-color-images" placeholder="Obsidian: https://..., https://...&#10;Ivory: https://..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; gap:18px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div style="display:flex; gap:16px; flex-wrap:wrap;">
+            <label class="checkbox-row"><input type="checkbox" id="prod-active" checked /> ACTIVE</label>
+            <label class="checkbox-row"><input type="checkbox" id="prod-featured" /> FEATURED</label>
+            <label class="checkbox-row"><input type="checkbox" id="prod-new-arrival" /> NEW ARRIVAL</label>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="button" id="btn-cancel-product-modal" class="btn">CANCEL</button>
+            <button type="submit" class="btn btn-primary">SAVE PRODUCT</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- COLLECTION EDITOR MODAL -->
+  <div id="modal-collection" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-head">
+        <div>
+          <div class="mono muted">STOREFRONT COLLECTION TAXONOMY</div>
+          <h3 id="modal-collection-title">COLLECTION</h3>
+        </div>
+        <button id="btn-close-collection-modal" class="btn btn-sm">CLOSE</button>
+      </div>
+      <form id="form-collection-save">
+        <input type="hidden" id="col-id" />
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="col-name">NAME *</label>
+            <input type="text" id="col-name" maxlength="60" required />
+          </div>
+          <div>
+            <label class="field-label" for="col-slug">SLUG *</label>
+            <input type="text" id="col-slug" maxlength="60" required />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label class="field-label" for="col-description">DESCRIPTION</label>
+          <input type="text" id="col-description" maxlength="300" />
+        </div>
+        <div class="form-grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label" for="col-order">DISPLAY ORDER</label>
+            <input type="number" id="col-order" min="0" max="1000" step="1" value="1" required />
+          </div>
+          <div style="display:flex; align-items:flex-end; padding-bottom:10px;">
+            <label class="checkbox-row"><input type="checkbox" id="col-active" checked /> ACTIVE</label>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+          <button type="button" id="btn-cancel-collection-modal" class="btn">CANCEL</button>
+          <button type="submit" class="btn btn-primary">SAVE COLLECTION</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
