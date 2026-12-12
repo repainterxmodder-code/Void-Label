@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE VOID LABEL — Built For The Unseen</title>
+  <meta name="description" content="THE VOID LABEL — Indian premium editorial streetwear. Built for the unseen. Streetwear without boundaries." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ANNOUNCEMENT BAR -->
+  <div id="announcement-bar" class="announcement-bar">
+    AW26 DROP LIVE · BUILT FOR THE UNSEEN · COMPLIMENTARY SHIPPING OVER ₹2,999
+  </div>
+
+  <!-- NAVIGATION HEADER -->
+  <header class="site-header">
+    <div class="nav-inner">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button id="btn-mobile-menu" class="nav-btn mobile-menu-btn" aria-label="Open menu">MENU</button>
+        <button class="brand-logo" data-route="home">
+          <strong>THE VOID LABEL</strong>
+          <span class="mono muted" style="font-size:9px;">BUILT FOR THE UNSEEN.</span>
+        </button>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <button class="nav-btn" data-route="home">HOME</button>
+        <button class="nav-btn" data-route="shop">SHOP</button>
+        <button class="nav-btn" data-route="collections">COLLECTIONS</button>
+        <button class="nav-btn" data-route="about">ABOUT</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="nav-btn" data-route="shop" id="btn-nav-search">SEARCH</button>
+        <button class="nav-btn" data-route="wishlist">WISHLIST (<span id="nav-wishlist-count">0</span>)</button>
+        <button class="nav-btn" data-route="cart">BAG (<span id="nav-cart-count">0</span>)</button>
+        <button class="nav-btn" id="btn-nav-account">SIGN IN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE DRAWER -->
+  <div id="mobile-drawer" class="drawer-backdrop hidden" aria-hidden="true">
+    <div class="drawer-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div>
+          <strong>THE VOID LABEL</strong>
+          <div class="mono muted" style="font-size:9px;">BUILT FOR THE UNSEEN.</div>
+        </div>
+        <button id="btn-close-drawer" class="btn btn-sm">CLOSE</button>
+      </div>
+      <button class="drawer-link" data-drawer-route="home">HOME</button>
+      <button class="drawer-link" data-drawer-route="shop">SHOP ALL</button>
+      <button class="drawer-link" data-drawer-route="collections">COLLECTIONS</button>
+      <button class="drawer-link" data-drawer-route="about">ABOUT &amp; POLICIES</button>
+      <button class="drawer-link" data-drawer-route="wishlist">WISHLIST</button>
+      <button class="drawer-link" data-drawer-route="cart">SHOPPING BAG</button>
+      <button class="drawer-link" id="btn-drawer-orders">MY ORDERS</button>
+      <button class="drawer-link" id="btn-drawer-account">ACCOUNT / SIGN IN</button>
+    </div>
+  </div>
+
+  <main id="app-main">
+    <!-- VIEW: HOME -->
+    <section id="view-home" class="page-view">
+      <section class="hero">
+        <img class="hero-img" src="./assets/img_void_hero_campaign_1796744163472.jpg" alt="THE VOID LABEL editorial campaign" />
+        <div class="hero-scrim"></div>
+        <div class="hero-content">
+          <div class="mono" style="color:#D8D1C4;">THE VOID LABEL · INDIA · AW26</div>
+          <h1 id="hero-headline">BUILT FOR THE UNSEEN.</h1>
+          <p id="hero-subheadline" class="hero-sub">Streetwear without boundaries.</p>
+          <div class="hero-cta-row">
+            <button class="btn btn-light-solid" data-route="shop">SHOP NOW</button>
+            <button class="btn btn-light" data-route="collections">EXPLORE COLLECTION</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">SILHOUETTE DIRECTORY</div>
+            <h2>FEATURED COLLECTIONS</h2>
+          </div>
+          <button class="btn btn-sm" data-route="collections">VIEW ALL →</button>
+        </div>
+        <div id="home-collections" class="collections-grid"></div>
+      </div>
+
+      <div class="container" style="padding-top:8px;">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">FRESH ARCHITECTURAL RELEASES</div>
+            <h2>NEW ARRIVALS</h2>
+          </div>
+          <button class="btn btn-sm" data-route="shop">SHOP ALL →</button>
+        </div>
+        <div id="home-new-arrivals" class="products-grid"></div>
+      </div>
+
+      <div class="container" style="padding-top:8px;">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">MOST COVETED PIECES</div>
+            <h2>BEST SELLERS</h2>
+          </div>
+          <button class="btn btn-sm" data-route="shop">EXPLORE CATALOG →</button>
+        </div>
+        <div id="home-best-sellers" class="products-grid"></div>
+      </div>
+
+      <section class="story-band">
+        <div class="story-inner">
+          <div class="mono" style="color:#BDB6A8;">THE VOID LABEL · MANIFESTO</div>
+          <h2 id="story-headline" style="font-size:clamp(24px,3.5vw,38px); margin:10px 0 14px;">
+            ENGINEERED IN SILENCE. WORN IN THE VOID.
+          </h2>
+          <p id="story-body" style="color:rgba(245,240,230,0.88); max-width:740px; font-size:15px;">
+            THE VOID LABEL crafts architectural Indian streetwear in heavyweight combed cottons and structured brushed fleece. Designed for permanence, movement, and restraint.
+          </p>
+          <div class="mono" style="margin-top:18px; color:#D8D1C4;">BUILT FOR THE UNSEEN.</div>
+        </div>
+      </section>
+
+      <div class="container">
+        <div class="panel" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:18px;">
+          <div style="max-width:520px;">
+            <div class="mono muted">PRIVATE DISPATCHES</div>
+            <h3 style="margin-top:4px;">JOIN THE VOID LABEL NEWSLETTER</h3>
+            <p class="muted" style="margin:6px 0 0;">Receive drop schedules and capsule restock alerts directly by email.</p>
+          </div>
+          <form id="newsletter-form" style="display:flex; gap:10px; flex-wrap:wrap; flex:1; max-width:460px;">
+            <input type="email" id="newsletter-email" placeholder="you@domain.com" required style="flex:1; min-width:210px;" />
+            <button type="submit" class="btn btn-primary">SUBSCRIBE</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: SHOP -->
+    <section id="view-shop" class="page-view hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">COMPLETE ARCHIVE</div>
+            <h2>SHOP ALL SILHOUETTES</h2>
+          </div>
+          <div id="shop-count-label" class="mono muted"></div>
+        </div>
+
+        <div class="panel">
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div>
+              <label class="field-label" for="shop-search">SEARCH PIECES</label>
+              <input type="search" id="shop-search" placeholder="Search hoodies, oversized tees, trousers..." />
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="shop-sort">SORT BY</label>
+                <select id="shop-sort">
+                  <option value="NEWEST">Newest</option>
+                  <option value="POPULARITY">Popularity</option>
+                  <option value="PRICE_LOW_HIGH">Price: Low to High</option>
+                  <option value="PRICE_HIGH_LOW">Price: High to Low</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="shop-size-filter">SIZE</label>
+                <select id="shop-size-filter">
+                  <option value="ALL">All Sizes</option>
+                  <option value="XS">XS</option>
+                  <option value="S">S</option>
+                  <option value="M">M</option>
+                  <option value="L">L</option>
+                  <option value="XL">XL</option>
+                  <option value="XXL">XXL</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="chip-row" id="shop-category-chips"></div>
+        </div>
+
+        <div id="shop-products-grid" class="products-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: COLLECTIONS DIRECTORY -->
+    <section id="view-collections" class="page-view hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">CURATED CATEGORIES</div>
+            <h2>COLLECTIONS</h2>
+          </div>
+        </div>
+        <div id="collections-directory-list" class="collections-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: ABOUT -->
+    <section id="view-about" class="page-view hidden">
+      <div class="container" style="max-width:960px;">
+        <div class="mono muted">THE VOID LABEL · INDIA</div>
+        <h2 style="font-size:34px; margin:6px 0 18px;">BUILT FOR THE UNSEEN.</h2>
+        <div class="panel" style="background:var(--void-black); color:var(--void-ivory);">
+          <h3 id="about-story-headline" style="margin-bottom:10px;">ENGINEERED IN SILENCE. WORN IN THE VOID.</h3>
+          <p id="about-story-body" style="color:rgba(245,240,230,0.88); margin:0;"></p>
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:10px;">STORE &amp; FULFILMENT DISCLOSURES</h3>
+          <p id="about-disclosures" class="muted" style="margin:0;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: PRODUCT DETAIL -->
+    <section id="view-product" class="page-view hidden">
+      <div class="container">
+        <button class="btn btn-sm" id="btn-pdp-back" style="margin-bottom:18px;">← BACK TO SHOP</button>
+        <div id="pdp-content"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: WISHLIST -->
+    <section id="view-wishlist" class="page-view hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">SAVED PIECES</div>
+            <h2>YOUR WISHLIST</h2>
+          </div>
+          <button class="btn btn-sm" data-route="shop">CONTINUE BROWSING →</button>
+        </div>
+        <div id="wishlist-grid" class="products-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: CART -->
+    <section id="view-cart" class="page-view hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">SHOPPING BAG</div>
+            <h2>YOUR SELECTION</h2>
+          </div>
+          <button class="btn btn-sm" data-route="shop">CONTINUE SHOPPING →</button>
+        </div>
+        <div id="cart-content"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: AUTH GATE (CHECKOUT / ACCOUNT / ORDERS) -->
+    <section id="view-auth" class="page-view hidden">
+      <div class="container" style="max-width:560px;">
+        <div class="panel" style="border-color:var(--void-black); padding:32px;">
+          <div class="mono muted">THE VOID LABEL · CUSTOMER ACCESS</div>
+          <h2 id="auth-heading" style="margin:6px 0 12px;">SIGN IN TO CHECKOUT</h2>
+          <p id="auth-subtext" class="muted"></p>
+          <div id="auth-preserved-bag" class="panel hidden" style="background:var(--void-paper); margin:14px 0;"></div>
+          <div id="auth-error" class="error-banner hidden"></div>
+          <button id="btn-customer-google-signin" class="btn btn-primary" style="width:100%; margin-top:8px;">
+            CONTINUE WITH GOOGLE ACCOUNT
+          </button>
+          <button id="btn-auth-continue-guest" class="btn" style="width:100%; margin-top:10px;">
+            RETURN TO BROWSING AS GUEST
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: CHECKOUT -->
+    <section id="view-checkout" class="page-view hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">ENCRYPTED ORDER PLACEMENT</div>
+            <h2>CHECKOUT</h2>
+          </div>
+          <button class="btn btn-sm" data-route="cart">← BACK TO BAG</button>
+        </div>
+        <div id="checkout-content"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: ACCOUNT & MY ORDERS -->
+    <section id="view-account" class="page-view hidden">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">MEMBER PROFILE &amp; ORDER TRACKING</div>
+            <h2 id="account-greeting">MY ACCOUNT</h2>
+          </div>
+          <button id="btn-customer-signout" class="btn btn-sm btn-danger">SIGN OUT</button>
+        </div>
+
+        <div class="chip-row" style="margin-bottom:20px;">
+          <button class="chip active" data-acct-tab="orders">MY ORDERS</button>
+          <button class="chip" data-acct-tab="profile">PROFILE &amp; ADDRESSES</button>
+        </div>
+
+        <div id="acct-tab-orders"></div>
+        <div id="acct-tab-profile" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: ORDER DETAIL & 7-STEP TRACKING TIMELINE -->
+    <section id="view-order-detail" class="page-view hidden">
+      <div class="container" style="max-width:980px;">
+        <button class="btn btn-sm" id="btn-order-back" style="margin-bottom:18px;">← BACK TO MY ORDERS</button>
+        <div id="order-detail-content"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong style="font-size:18px; letter-spacing:0.1em;">THE VOID LABEL</strong>
+        <div class="mono" style="color:#BDB6A8; margin-top:4px;">BUILT FOR THE UNSEEN.</div>
+        <p style="color:rgba(245,240,230,0.75); max-width:360px; margin-top:12px;">
+          Architectural Indian streetwear engineered in heavyweight fabrics. Real-time synced across web and Android.
+        </p>
+      </div>
+      <div class="footer-links">
+        <div class="mono" style="color:#BDB6A8; margin-bottom:4px;">BRAND &amp; SUPPORT</div>
+        <button class="footer-link" data-policy="about">About Us</button>
+        <button class="footer-link" data-policy="contact">Contact</button>
+        <button class="footer-link" data-policy="faq">FAQ</button>
+      </div>
+      <div class="footer-links">
+        <div class="mono" style="color:#BDB6A8; margin-bottom:4px;">POLICIES</div>
+        <button class="footer-link" data-policy="shipping">Shipping Policy</button>
+        <button class="footer-link" data-policy="returns">Returns &amp; Exchanges</button>
+        <button class="footer-link" data-policy="privacy">Privacy Policy</button>
+        <button class="footer-link" data-policy="terms">Terms &amp; Conditions</button>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--void-charcoal); text-align:center; padding:16px 20px;">
+      <span class="mono" style="color:#9E978B;">© 2026 THE VOID LABEL INDIA · BUILT FOR THE UNSEEN.</span>
+    </div>
+  </footer>
+
+  <!-- SIZE GUIDE / POLICY MODAL -->
+  <div id="info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="info-modal-title">INFORMATION</h3>
+        <button id="btn-close-info-modal" class="btn btn-sm">CLOSE</button>
+      </div>
+      <div id="info-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
