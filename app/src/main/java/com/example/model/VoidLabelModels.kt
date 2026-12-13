@@ -10,15 +10,19 @@ import com.google.firebase.firestore.ServerTimestamp
 @IgnoreExtraProperties
 data class StoreConfig(
     @DocumentId val id: String = "main",
-    val announcementText: String = "AW26 DROP · BUILT FOR THE UNSEEN · COMPLIMENTARY SHIPPING OVER ₹2,999",
+    val announcementText: String = "AW26 DROP · BUILT FOR THE UNSEEN · FREE PAN-INDIA SHIPPING",
     val announcementActive: Boolean = true,
     val heroHeadline: String = "BUILT FOR THE UNSEEN.",
     val heroSubheadline: String = "Streetwear without boundaries.",
     val storyHeadline: String = "ENGINEERED IN SILENCE. WORN IN THE VOID.",
     val storyBody: String = "THE VOID LABEL crafts architectural Indian streetwear in heavyweight combed cottons and structured brushed fleece. Every silhouette is cut for permanence, restraint, and movement without noise.",
     val codEnabled: Boolean = false,
-    val shippingFeeInr: Double = 149.0,
-    val freeShippingThresholdInr: Double = 2999.0,
+    val merchantUpiId: String = "",
+    val merchantPayeeName: String = "NorthStar Devs",
+    val cardPaymentLinkUrl: String = "",
+    val cardCheckoutEnabled: Boolean = true,
+    val shippingFeeInr: Double = 0.0,
+    val freeShippingThresholdInr: Double = 0.0,
     val taxRatePercent: Double = 12.0,
     val supportEmailPlaceholder: String = "concierge@thevoidlabel.in (Owner placeholder)",
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -254,7 +258,7 @@ data class NewsletterSubscriber(
 )
 
 enum class PaymentMethod(val title: String, val subtitle: String) {
-    UPI("UPI", "Google Pay, PhonePe, Paytm via verified UPI provider"),
+    UPI("UPI", "Google Pay, PhonePe, Paytm, FamApp"),
     CARD("Credit / Debit Card", "Visa, Mastercard, RuPay via hosted gateway"),
     COD("Cash on Delivery", "Enabled only when admin & POD fulfilment support COD")
 }
@@ -262,7 +266,8 @@ enum class PaymentMethod(val title: String, val subtitle: String) {
 enum class UpiApp(val displayName: String) {
     GPAY("Google Pay"),
     PHONEPE("PhonePe"),
-    PAYTM("Paytm")
+    PAYTM("Paytm"),
+    FAMAPP("FamApp")
 }
 
 enum class PaymentStatus(val label: String) {

@@ -52,11 +52,27 @@ class VoidLabelStoreLogicTest {
 
         val upiResult = gateway.initiateCheckout(
             method = PaymentMethod.UPI,
-            upiApp = UpiApp.GPAY,
+            upiApp = UpiApp.FAMAPP,
             codEnabledByAdmin = true,
-            orderNumber = "TVL-1003"
+            orderNumber = "TVL-1003",
+            merchantUpiId = "northstardevs@fam",
+            merchantPayeeName = "NorthStar Devs",
+            userPaymentReference = "432198765432"
         )
         assertTrue(upiResult is PaymentInitiationResult.AwaitingProviderVerification)
+        assertEquals("432198765432", (upiResult as PaymentInitiationResult.AwaitingProviderVerification).reference)
+
+        val deepLink = gateway.buildUpiDeepLink(
+            upiId = "northstardevs@fam",
+            payeeName = "NorthStar Devs",
+            amountInr = 1999.0,
+            orderNote = "THE VOID LABEL"
+        )
+        assertTrue(deepLink.startsWith("upi://pay?"))
+        assertTrue(deepLink.contains("pa=northstardevs%40fam"))
+        assertTrue(deepLink.contains("pn=NorthStar%20Devs"))
+        assertTrue(deepLink.contains("am=1999.00"))
+        assertTrue(deepLink.contains("cu=INR"))
     }
 
     @Test

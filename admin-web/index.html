@@ -226,6 +226,7 @@
             <h2>CATALOG ADMINISTRATION</h2>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-apply-standard-pricing" class="btn">APPLY STANDARD PRICING</button>
             <button id="btn-new-collection" class="btn">+ NEW COLLECTION</button>
             <button id="btn-new-product" class="btn btn-primary">+ NEW PRODUCT</button>
           </div>
@@ -370,11 +371,40 @@
             </div>
           </div>
 
-          <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-            <label class="checkbox-row">
-              <input type="checkbox" id="cfg-cod-enabled" />
-              ENABLE CASH ON DELIVERY (COD) AT CHECKOUT
-            </label>
+          <div class="modal-section" style="margin-top:18px; padding-top:16px; border-top:1px solid var(--void-border);">
+            <div class="modal-section-title" style="margin-bottom:10px;">PAYMENTS &amp; CHECKOUT RECEIVING ACCOUNTS</div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="cfg-merchant-upi-id">MERCHANT / FAMAPP UPI ID</label>
+                <input type="text" id="cfg-merchant-upi-id" maxlength="100" placeholder="e.g. yourname@fam or northstardevs@okicici" />
+                <div class="muted" style="font-size:11px; margin-top:4px;">When filled, customers get a live scannable UPI QR code &amp; 1-tap UPI app Pay button to pay this UPI ID directly.</div>
+              </div>
+              <div>
+                <label class="field-label" for="cfg-merchant-payee-name">UPI PAYEE DISPLAY NAME</label>
+                <input type="text" id="cfg-merchant-payee-name" maxlength="80" placeholder="NorthStar Devs" />
+                <div class="muted" style="font-size:11px; margin-top:4px;">Shown inside GPay / PhonePe / Paytm / FamApp (e.g. NorthStar Devs).</div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="field-label" for="cfg-card-link-url">HOSTED CREDIT / DEBIT CARD PAYMENT LINK (RAZORPAY / CASHFREE)</label>
+              <input type="url" id="cfg-card-link-url" maxlength="500" placeholder="https://rzp.io/l/your-store-link (optional until gateway approved)" />
+              <div class="muted" style="font-size:11px; margin-top:4px;">UPI apps like FamApp cannot process Visa/Mastercard/RuPay cards directly. Paste your Razorpay/Cashfree Payment Link here when ready—otherwise card checkout reserves orders as Pending Verification.</div>
+            </div>
+
+            <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:18px;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="cfg-card-enabled" checked />
+                SHOW CREDIT / DEBIT CARD OPTION AT CHECKOUT
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="cfg-cod-enabled" />
+                ENABLE CASH ON DELIVERY (COD) AT CHECKOUT
+              </label>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:14px;">
             <button type="submit" class="btn btn-primary">SAVE STOREFRONT CONFIGURATION</button>
           </div>
         </form>
@@ -495,78 +525,155 @@
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <div class="mono muted">CATALOG SKU, FIT &amp; PRODUCT-SPECIFIC MEDIA</div>
+          <div class="mono muted">COMPLETE PRODUCT CONTROL CENTER</div>
           <h3 id="modal-product-title">EDIT PRODUCT</h3>
         </div>
-        <button id="btn-close-product-modal" class="btn btn-sm">CLOSE</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" id="btn-modal-duplicate-product" class="btn btn-sm hidden">DUPLICATE</button>
+          <button type="button" id="btn-close-product-modal" class="btn btn-sm">CLOSE</button>
+        </div>
       </div>
 
       <form id="form-product-save">
         <input type="hidden" id="prod-id" />
+
+        <!-- A. IDENTITY & DESCRIPTION -->
+        <div class="modal-section-title">01 · IDENTITY, COLLECTION &amp; COPY</div>
         <div class="form-grid-2">
           <div>
             <label class="field-label" for="prod-name">PRODUCT NAME *</label>
             <input type="text" id="prod-name" maxlength="100" required />
           </div>
           <div>
-            <label class="field-label" for="prod-category">CATEGORY *</label>
+            <label class="field-label" for="prod-category">COLLECTION / CATEGORY *</label>
             <input type="text" id="prod-category" list="category-datalist" maxlength="60" required />
             <datalist id="category-datalist"></datalist>
           </div>
         </div>
 
-        <div style="margin-top:12px;">
-          <label class="field-label" for="prod-description">DESCRIPTION</label>
-          <textarea id="prod-description" maxlength="1200"></textarea>
-        </div>
-
-        <div class="form-grid-3" style="margin-top:12px;">
+        <div class="form-grid-2" style="margin-top:10px;">
           <div>
-            <label class="field-label" for="prod-price">PRICE (INR) *</label>
-            <input type="number" id="prod-price" min="1" max="500000" step="1" required />
+            <label class="field-label" for="prod-slug">PRODUCT ID / URL SLUG *</label>
+            <input type="text" id="prod-slug" maxlength="128" placeholder="auto-generated-from-name" />
           </div>
           <div>
-            <label class="field-label" for="prod-compare-price">COMPARE-AT PRICE (OPTIONAL)</label>
-            <input type="number" id="prod-compare-price" min="0" max="500000" step="1" />
-          </div>
-          <div>
-            <label class="field-label" for="prod-stock">STOCK COUNT *</label>
-            <input type="number" id="prod-stock" min="0" max="100000" step="1" required />
+            <label class="field-label" for="prod-popularity">SORT PRIORITY / POPULARITY SCORE</label>
+            <input type="number" id="prod-popularity" min="0" max="1000000" step="1" value="60" />
           </div>
         </div>
 
-        <div class="form-grid-3" style="margin-top:12px;">
-          <div>
-            <label class="field-label" for="prod-colors">COLOURS (COMMA SEPARATED) *</label>
-            <input type="text" id="prod-colors" placeholder="Obsidian, Charcoal" required />
+        <div style="margin-top:10px;">
+          <label class="field-label" for="prod-description">PRODUCT DESCRIPTION</label>
+          <textarea id="prod-description" maxlength="1200" placeholder="Fabric GSM, silhouette details, stitching..."></textarea>
+        </div>
+
+        <!-- B. PRICING & INVENTORY -->
+        <div class="modal-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <div class="modal-section-title" style="margin:0;">02 · PRICING &amp; INVENTORY</div>
+            <span id="prod-discount-preview" class="badge badge-neutral hidden">0% OFF</span>
           </div>
-          <div>
-            <label class="field-label" for="prod-sizes">SIZES (COMMA SEPARATED) *</label>
-            <input type="text" id="prod-sizes" placeholder="S, M, L, XL" required />
-          </div>
-          <div>
-            <label class="field-label" for="prod-popularity">POPULARITY SCORE</label>
-            <input type="number" id="prod-popularity" min="0" max="1000000" step="1" value="50" />
+          <div class="form-grid-3">
+            <div>
+              <label class="field-label" for="prod-price">SELLING PRICE (INR) *</label>
+              <input type="number" id="prod-price" min="1" max="500000" step="1" required />
+            </div>
+            <div>
+              <label class="field-label" for="prod-compare-price">MRP / COMPARE-AT PRICE (INR)</label>
+              <input type="number" id="prod-compare-price" min="0" max="500000" step="1" placeholder="Optional strikethrough" />
+            </div>
+            <div>
+              <label class="field-label" for="prod-stock">AVAILABLE STOCK COUNT *</label>
+              <input type="number" id="prod-stock" min="0" max="100000" step="1" required />
+            </div>
           </div>
         </div>
 
-        <div class="form-grid-3" style="margin-top:12px;">
-          <div>
-            <label class="field-label" for="prod-fallback-key">STUDIO ASSET KEY</label>
-            <input type="text" id="prod-fallback-key" maxlength="40" value="none" />
-          </div>
-          <div>
-            <label class="field-label" for="prod-qikink-sku">QIKINK SKU PREFIX</label>
-            <input type="text" id="prod-qikink-sku" maxlength="64" placeholder="TVL-HD-520" />
-          </div>
-          <div>
-            <label class="field-label" for="prod-qikink-design">QIKINK DESIGN ID</label>
-            <input type="text" id="prod-qikink-design" maxlength="64" placeholder="DES-HD-001" />
+        <!-- C. COLOURS & SIZES -->
+        <div class="modal-section">
+          <div class="modal-section-title">03 · COLOURS &amp; SIZES (MAX 10 EACH)</div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label">ACTIVE COLOURS</label>
+              <div id="prod-colors-chips" class="chip-row"></div>
+              <div style="display:flex; gap:6px; margin-bottom:8px;">
+                <input type="text" id="prod-add-color-input" maxlength="32" placeholder="Add colour (e.g. Obsidian)" />
+                <button type="button" id="btn-add-color" class="btn btn-sm">ADD</button>
+              </div>
+              <div class="chip-row" id="prod-quick-color-presets" style="margin-bottom:0;">
+                <button type="button" class="chip" data-quick-color="Obsidian">+ Obsidian</button>
+                <button type="button" class="chip" data-quick-color="Ivory">+ Ivory</button>
+                <button type="button" class="chip" data-quick-color="Stone">+ Stone</button>
+                <button type="button" class="chip" data-quick-color="Charcoal">+ Charcoal</button>
+                <button type="button" class="chip" data-quick-color="Olive">+ Olive</button>
+              </div>
+              <input type="hidden" id="prod-colors" />
+            </div>
+            <div>
+              <label class="field-label">AVAILABLE SIZES</label>
+              <div class="chip-row" id="prod-size-toggles">
+                <button type="button" class="chip" data-toggle-size="XS">XS</button>
+                <button type="button" class="chip" data-toggle-size="S">S</button>
+                <button type="button" class="chip" data-toggle-size="M">M</button>
+                <button type="button" class="chip" data-toggle-size="L">L</button>
+                <button type="button" class="chip" data-toggle-size="XL">XL</button>
+                <button type="button" class="chip" data-toggle-size="XXL">XXL</button>
+                <button type="button" class="chip" data-toggle-size="3XL">3XL</button>
+              </div>
+              <div style="display:flex; gap:6px; margin-bottom:8px;">
+                <input type="text" id="prod-add-size-input" maxlength="16" placeholder="Custom size (e.g. 28, 30, OS)" />
+                <button type="button" id="btn-add-size" class="btn btn-sm">ADD</button>
+              </div>
+              <div id="prod-sizes-selected" class="mono muted"></div>
+              <input type="hidden" id="prod-sizes" />
+            </div>
           </div>
         </div>
 
-        <div style="margin-top:14px; border-top:1px solid var(--void-border); padding-top:14px;">
-          <label class="field-label">FIT TYPE &amp; SUPPLIER SIZE SPECIFICATION</label>
+        <!-- D. GALLERY, STUDIO ASSET & COLOUR IMAGES -->
+        <div class="modal-section">
+          <div class="modal-section-title">04 · PHOTOS, STUDIO ASSET &amp; COLOUR GALLERIES</div>
+          <div>
+            <label class="field-label" for="prod-fallback-key">BUILT-IN STUDIO ASSET KEY</label>
+            <select id="prod-fallback-key">
+              <option value="none">None (use custom image URLs only)</option>
+              <option value="hoodie_obsidian">hoodie_obsidian — Unseen Heavyweight Hoodie (3 views)</option>
+              <option value="graphic_tee_obsidian">graphic_tee_obsidian — Monolith Graphic Tee (2 views)</option>
+              <option value="oversized_tee_stone">oversized_tee_stone — Void Boxy Oversized Tee</option>
+              <option value="basic_tee_ivory">basic_tee_ivory — Core 260 GSM Basic Tee</option>
+              <option value="sweatshirt_charcoal">sweatshirt_charcoal — Charcoal Atelier Sweatshirt</option>
+              <option value="trouser_obsidian">trouser_obsidian — Pleated Architectural Pant (2 views)</option>
+              <option value="overshirt_stone">overshirt_stone — Stone Wool Overshirt Jacket</option>
+              <option value="sweater_charcoal">sweater_charcoal — Monolith Ribbed Knit Sweater</option>
+            </select>
+            <div id="prod-studio-preview" class="studio-preview-row"></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label class="field-label" for="prod-add-gallery-url">MAIN GALLERY IMAGE URLS (UP TO 8)</label>
+            <div style="display:flex; gap:6px;">
+              <input type="url" id="prod-add-gallery-url" placeholder="https://... (paste image URL to add)" />
+              <button type="button" id="btn-add-gallery-url" class="btn btn-sm">ADD PHOTO</button>
+            </div>
+            <div id="prod-gallery-preview-grid" class="media-preview-grid"></div>
+            <textarea id="prod-image-urls" class="hidden"></textarea>
+          </div>
+
+          <div style="margin-top:14px;">
+            <label class="field-label">COLOUR-SPECIFIC IMAGE GALLERIES</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <select id="prod-color-img-select" style="flex:1; min-width:140px;"></select>
+              <input type="url" id="prod-add-color-img-url" placeholder="https://... photo for selected colour" style="flex:2; min-width:200px;" />
+              <button type="button" id="btn-add-color-img-url" class="btn btn-sm">ATTACH TO COLOUR</button>
+            </div>
+            <div id="prod-color-images-list" style="margin-top:10px;"></div>
+            <textarea id="prod-color-images" class="hidden"></textarea>
+          </div>
+        </div>
+
+        <!-- E. FIT TYPE & EDITABLE SIZE CHART TABLE -->
+        <div class="modal-section">
+          <div class="modal-section-title">05 · FIT GUIDANCE &amp; CUSTOMIZABLE SIZE CHART</div>
           <div class="chip-row" id="fit-type-chips">
             <button type="button" class="chip" data-fit="Regular Fit">Regular Fit</button>
             <button type="button" class="chip" data-fit="Oversized Fit">Oversized Fit</button>
@@ -581,7 +688,7 @@
               <input type="text" id="prod-fit-type" maxlength="60" />
             </div>
             <div>
-              <label class="field-label" for="prod-size-source">SIZE CHART SOURCE</label>
+              <label class="field-label" for="prod-size-source">SIZE CHART SOURCE LABEL</label>
               <input type="text" id="prod-size-source" maxlength="160" />
             </div>
           </div>
@@ -590,8 +697,11 @@
             <input type="text" id="prod-fit-note" maxlength="500" />
           </div>
 
-          <div style="margin-top:10px;">
-            <label class="field-label">APPLY QIKINK MANUFACTURER SIZE PRESET</label>
+          <div style="margin-top:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <label class="field-label" style="margin:0;">QUICK-FILL FROM QIKINK SPEC OR EDIT CELLS DIRECTLY</label>
+              <button type="button" id="btn-add-size-row" class="btn btn-sm">+ ADD SIZE ROW</button>
+            </div>
             <div class="chip-row" id="qikink-preset-buttons">
               <button type="button" class="chip" data-preset="REGULAR_TEE">Regular Tee</button>
               <button type="button" class="chip" data-preset="OVERSIZED_TEE">Oversized Tee</button>
@@ -601,32 +711,35 @@
               <button type="button" class="chip" data-preset="VARSITY_JACKET">Varsity Jacket</button>
               <button type="button" class="chip" data-preset="CLEAR">Clear Spec</button>
             </div>
-            <div id="prod-size-spec-preview" class="info-box" style="margin:6px 0 0 0;"></div>
+            <div id="prod-size-table-wrap" class="table-wrap"></div>
           </div>
         </div>
 
-        <div style="margin-top:14px; border-top:1px solid var(--void-border); padding-top:14px;">
+        <!-- F. QIKINK POD FULFILLMENT & LIVE STATUS -->
+        <div class="modal-section">
+          <div class="modal-section-title">06 · QIKINK POD MAPPING &amp; VISIBILITY</div>
           <div class="form-grid-2">
             <div>
-              <label class="field-label" for="prod-image-urls">GALLERY IMAGE URLS (ONE PER LINE, MAX 8)</label>
-              <textarea id="prod-image-urls" placeholder="https://... (front, back, detail)"></textarea>
+              <label class="field-label" for="prod-qikink-sku">QIKINK SKU PREFIX</label>
+              <input type="text" id="prod-qikink-sku" maxlength="64" placeholder="TVL-HD-520" />
             </div>
             <div>
-              <label class="field-label" for="prod-color-images">COLOUR-SPECIFIC IMAGES (Colour: url1, url2 per line)</label>
-              <textarea id="prod-color-images" placeholder="Obsidian: https://..., https://...&#10;Ivory: https://..."></textarea>
+              <label class="field-label" for="prod-qikink-design">QIKINK DESIGN ID</label>
+              <input type="text" id="prod-qikink-design" maxlength="64" placeholder="DES-HD-001" />
             </div>
           </div>
-        </div>
+          <div id="prod-sku-preview" class="mono muted" style="margin-top:6px;"></div>
 
-        <div style="margin-top:14px; display:flex; gap:18px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
-          <div style="display:flex; gap:16px; flex-wrap:wrap;">
-            <label class="checkbox-row"><input type="checkbox" id="prod-active" checked /> ACTIVE</label>
-            <label class="checkbox-row"><input type="checkbox" id="prod-featured" /> FEATURED</label>
-            <label class="checkbox-row"><input type="checkbox" id="prod-new-arrival" /> NEW ARRIVAL</label>
-          </div>
-          <div style="display:flex; gap:10px;">
-            <button type="button" id="btn-cancel-product-modal" class="btn">CANCEL</button>
-            <button type="submit" class="btn btn-primary">SAVE PRODUCT</button>
+          <div style="margin-top:16px; display:flex; gap:18px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+            <div style="display:flex; gap:16px; flex-wrap:wrap;">
+              <label class="checkbox-row"><input type="checkbox" id="prod-active" checked /> LIVE / ACTIVE</label>
+              <label class="checkbox-row"><input type="checkbox" id="prod-featured" /> FEATURED</label>
+              <label class="checkbox-row"><input type="checkbox" id="prod-new-arrival" /> NEW ARRIVAL</label>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button type="button" id="btn-cancel-product-modal" class="btn">CANCEL</button>
+              <button type="submit" class="btn btn-primary">SAVE PRODUCT</button>
+            </div>
           </div>
         </div>
       </form>

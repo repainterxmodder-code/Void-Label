@@ -51,6 +51,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.OutlinedButton
 import com.example.model.PaymentMethod
 import com.example.model.SavedAddress
 import com.example.model.UpiApp
@@ -81,7 +96,10 @@ fun CheckoutScreen(
     onPlaceOrder: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val availableMethods = paymentGateway.availableMethods(snapshot.config.codEnabled)
+    val availableMethods = paymentGateway.availableMethods(
+        codEnabledByAdmin = snapshot.config.codEnabled,
+        cardEnabledByAdmin = snapshot.config.cardCheckoutEnabled
+    )
 
     BoxWithConstraints(
         modifier = modifier
@@ -120,6 +138,7 @@ fun CheckoutScreen(
                         CheckoutFormSection(
                             snapshot = snapshot,
                             checkoutInput = checkoutInput,
+                            paymentGateway = paymentGateway,
                             availableMethods = availableMethods,
                             totalInr = totalInr,
                             isNarrow = false,
@@ -152,6 +171,7 @@ fun CheckoutScreen(
                     CheckoutFormSection(
                         snapshot = snapshot,
                         checkoutInput = checkoutInput,
+                        paymentGateway = paymentGateway,
                         availableMethods = availableMethods,
                         totalInr = totalInr,
                         isNarrow = isNarrow,
@@ -259,10 +279,12 @@ private fun CheckoutSummaryAside(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CheckoutFormSection(
     snapshot: StorefrontSnapshot,
     checkoutInput: CheckoutInputState,
+    paymentGateway: PaymentGateway,
     availableMethods: List<PaymentMethod>,
     totalInr: Double,
     isNarrow: Boolean,
@@ -272,6 +294,8 @@ private fun CheckoutFormSection(
     onPlaceOrder: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(24.dp), modifier = modifier) {
         if (snapshot.savedAddresses.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -442,8 +466,9 @@ private fun CheckoutFormSection(
                         }
 
                         if (selected && method == PaymentMethod.UPI) {
-                            Row(
+                            FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(top = 6.dp)
                             ) {
                                 UpiApp.entries.forEach { app ->
@@ -464,9 +489,116 @@ private fun CheckoutFormSection(
                                     }
                                 }
                             }
+
+                            val upiId = snapshot.config.merchantUpiId.trim()
+                            val payeeName = snapshot.config.merchantPayeeName.trim().ifBlank { "NorthStar Devs" }
+                            if (upiId.isNotEmpty()) {
+                                val upiDeepLink = paymentGateway.buildUpiDeepLink(
+                                    upiId = upiId,
+                                    payeeName = payeeName,
+                                    amountInr = totalInr,
+                                    orderNote = "THE VOID LABEL"
+                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(14.dp)) {
+                                        Text(
+                                            text = "PAY VIA UPI · ${payeeName.uppercase(Locale.US)}",
+                                            style = VeyloraMonoSm,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "UPI ID: $upiId · Amount: ${formatInr(totalInr)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                            Button(
+                                                onClick = {
+                                                    try {
+                                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(upiDeepLink))
+                                                        context.startActivity(intent)
+                                                    } catch (_: ActivityNotFoundException) {
+                                                        Toast.makeText(
+                                                            context,
+                                                            "No UPI app found on device. Copy UPI ID to pay.",
+                                                            Toast.LENGTH_SHORT
+                                                        ).show()
+                                                    }
+                                                },
+                                                shape = MaterialTheme.shapes.extraSmall,
+                                                modifier = Modifier.weight(1f).testTag("open_upi_app_button")
+                                            ) {
+                                                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("PAY VIA UPI APP", style = VeyloraMonoSm)
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                    clipboard?.setPrimaryClip(ClipData.newPlainText("UPI ID", upiId))
+                                                    Toast.makeText(context, "Copied UPI ID: $upiId", Toast.LENGTH_SHORT).show()
+                                                },
+                                                shape = MaterialTheme.shapes.extraSmall,
+                                                modifier = Modifier.testTag("copy_upi_id_button")
+                                            ) {
+                                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy UPI ID", modifier = Modifier.size(16.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("COPY ID", style = VeyloraMonoSm)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (selected && method == PaymentMethod.CARD) {
+                            val cardUrl = snapshot.config.cardPaymentLinkUrl.trim()
+                            if (cardUrl.startsWith("http://", ignoreCase = true) || cardUrl.startsWith("https://", ignoreCase = true)) {
+                                Button(
+                                    onClick = {
+                                        try {
+                                            uriHandler.openUri(cardUrl)
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, "Could not open card checkout link.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    shape = MaterialTheme.shapes.extraSmall,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .testTag("open_card_gateway_button")
+                                ) {
+                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("OPEN HOSTED CARD CHECKOUT (${formatInr(totalInr)})", style = VeyloraMonoSm)
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            if (checkoutInput.selectedPaymentMethod != PaymentMethod.COD) {
+                VoidTextField(
+                    value = checkoutInput.paymentReference,
+                    onValueChange = { value -> onUpdateForm { it.copy(paymentReference = value) } },
+                    label = if (checkoutInput.selectedPaymentMethod == PaymentMethod.UPI) {
+                        "12-DIGIT UTR / UPI TRANSACTION ID (OPTIONAL)"
+                    } else {
+                        "PAYMENT REFERENCE / RECEIPT ID (OPTIONAL)"
+                    },
+                    placeholder = if (checkoutInput.selectedPaymentMethod == PaymentMethod.UPI) {
+                        "Enter UTR after paying via UPI"
+                    } else {
+                        "Enter receipt ID if already paid"
+                    },
+                    leadingIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    testTag = "checkout_payment_ref_input"
+                )
             }
 
             // Honest Provider Verification Notice
@@ -482,10 +614,18 @@ private fun CheckoutFormSection(
                 ) {
                     Icon(Icons.Outlined.Info, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(18.dp))
                     Text(
-                        text = if (checkoutInput.selectedPaymentMethod == PaymentMethod.COD) {
-                            "Cash on Delivery is enabled by store administration. Order will be recorded as COD Pending Collection."
-                        } else {
-                            "Online UPI & Card payments require verified merchant credentials (e.g. Razorpay/Cashfree) and server-side webhook confirmation. Orders are never falsely marked Paid; placing now saves the order as Pending Verification."
+                        text = when (checkoutInput.selectedPaymentMethod) {
+                            PaymentMethod.COD -> "Cash on Delivery is enabled by store administration. Order will be recorded as COD Pending Collection."
+                            PaymentMethod.UPI -> if (snapshot.config.merchantUpiId.isNotBlank()) {
+                                "Pay via FamApp / GPay / PhonePe / Paytm to ${snapshot.config.merchantPayeeName.ifBlank { "NorthStar Devs" }} (${snapshot.config.merchantUpiId}) and enter your 12-digit UTR above. Admin verifies before shipping."
+                            } else {
+                                "Store UPI ID is not configured yet in Admin Settings. Placing now saves the order as Pending Verification."
+                            }
+                            PaymentMethod.CARD -> if (snapshot.config.cardPaymentLinkUrl.trim().startsWith("http", ignoreCase = true)) {
+                                "Complete Visa / Mastercard / RuPay payment on the hosted gateway page above and paste your receipt reference. Raw card numbers are never entered in this app."
+                            } else {
+                                "Visa · Mastercard · RuPay hosted checkout link (Razorpay / Cashfree) is not yet linked in Admin Settings. Placing now reserves the order as Pending Verification."
+                            }
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

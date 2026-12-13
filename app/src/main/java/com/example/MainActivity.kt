@@ -983,7 +983,8 @@ private fun CollectionsDirectoryScreen(
                         if (col.description.isNotBlank()) {
                             Text(col.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text("$count AVAILABLE PIECES · EXPLORE →", style = VeyloraMonoSm)
+                        val unit = if (count == 1) "PIECE" else "PIECES"
+                        Text("$count AVAILABLE $unit · EXPLORE →", style = VeyloraMonoSm)
                     }
                 }
             }
@@ -1026,9 +1027,14 @@ private fun AboutBrandScreen(config: StoreConfig) {
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(20.dp)) {
                     Text("STUDIO & POLICY DISCLOSURES", style = MaterialTheme.typography.titleMedium)
+                    val shippingLine = if (config.shippingFeeInr <= 0.0) {
+                        "Complimentary free pan-India shipping on all orders"
+                    } else {
+                        "Complimentary shipping above ₹${config.freeShippingThresholdInr.toInt()} INR; flat ₹${config.shippingFeeInr.toInt()} otherwise"
+                    }
                     Text(
                         text = "Support contact: ${config.supportEmailPlaceholder}\n" +
-                            "Shipping & GST: Complimentary shipping above ₹${config.freeShippingThresholdInr.toInt()} INR; flat ₹${config.shippingFeeInr.toInt()} otherwise; ${config.taxRatePercent.toInt()}% GST.\n" +
+                            "Shipping & GST: $shippingLine; ${config.taxRatePercent.toInt()}% GST.\n" +
                             "Payments & Fulfilment: UPI/Card checkout & Qikink POD auto-sync require live merchant credentials configured by store administration.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

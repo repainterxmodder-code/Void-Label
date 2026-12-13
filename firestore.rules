@@ -47,6 +47,10 @@ service cloud.firestore {
              (!('storyHeadline' in data) || (data.storyHeadline is string && data.storyHeadline.size() <= 120)) &&
              (!('storyBody' in data) || (data.storyBody is string && data.storyBody.size() <= 1500)) &&
              data.codEnabled is bool &&
+             (!('merchantUpiId' in data) || (data.merchantUpiId is string && data.merchantUpiId.size() <= 100)) &&
+             (!('merchantPayeeName' in data) || (data.merchantPayeeName is string && data.merchantPayeeName.size() <= 80)) &&
+             (!('cardPaymentLinkUrl' in data) || (data.cardPaymentLinkUrl is string && data.cardPaymentLinkUrl.size() <= 500)) &&
+             (!('cardCheckoutEnabled' in data) || data.cardCheckoutEnabled is bool) &&
              data.shippingFeeInr is number && data.shippingFeeInr >= 0 && data.shippingFeeInr <= 5000 &&
              data.freeShippingThresholdInr is number && data.freeShippingThresholdInr >= 0 && data.freeShippingThresholdInr <= 100000 &&
              data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 40 &&
@@ -236,9 +240,10 @@ service cloud.firestore {
       allow get, list: if true;
       allow create: if isSignedIn() && isValidId(configId) && isAdmin() &&
                        incoming().keys().hasAll(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'codEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'merchantUpiId', 'merchantPayeeName', 'cardPaymentLinkUrl', 'cardCheckoutEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'updatedAt']) &&
                        isValidStoreConfig(incoming());
       allow update: if isSignedIn() && isValidId(configId) && isAdmin() &&
+                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'merchantUpiId', 'merchantPayeeName', 'cardPaymentLinkUrl', 'cardCheckoutEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'updatedAt']) &&
                        isValidStoreConfig(incoming());
       allow delete: if false;
     }

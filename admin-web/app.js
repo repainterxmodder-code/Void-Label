@@ -140,7 +140,7 @@ const QIKINK_PRESETS = {
 };
 
 const DEFAULT_CONFIG = {
-  announcementText: "AW26 DROP LIVE · BUILT FOR THE UNSEEN · COMPLIMENTARY SHIPPING OVER ₹2,999",
+  announcementText: "AW26 DROP LIVE · BUILT FOR THE UNSEEN · FREE PAN-INDIA SHIPPING",
   announcementActive: true,
   heroHeadline: "BUILT FOR THE UNSEEN.",
   heroSubheadline: "Streetwear without boundaries.",
@@ -148,8 +148,12 @@ const DEFAULT_CONFIG = {
   storyBody:
     "THE VOID LABEL crafts architectural Indian streetwear in heavyweight combed cottons and structured brushed fleece. Designed for permanence, movement, and restraint.",
   codEnabled: false,
-  shippingFeeInr: 149,
-  freeShippingThresholdInr: 2999,
+  merchantUpiId: "",
+  merchantPayeeName: "NorthStar Devs",
+  cardPaymentLinkUrl: "",
+  cardCheckoutEnabled: true,
+  shippingFeeInr: 0,
+  freeShippingThresholdInr: 0,
   taxRatePercent: 12,
   supportEmailPlaceholder: "concierge@thevoidlabel.in (Owner placeholder)"
 };
@@ -176,8 +180,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.OVERSIZED_HOODIE.fitNote,
     sizeChartSource: QIKINK_PRESETS.OVERSIZED_HOODIE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.OVERSIZED_HOODIE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 3999,
-    compareAtPriceInr: 4499,
+    priceInr: 1999,
+    compareAtPriceInr: 2499,
     colors: ["Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 28,
@@ -200,7 +204,7 @@ const DEFAULT_PRODUCTS = [
     fitNote: "Cut with a relaxed streetwear block and thick ribbed collar so the back architectural puff-ink print drapes cleanly.",
     sizeChartSource: QIKINK_PRESETS.OVERSIZED_TEE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.OVERSIZED_TEE.rows.filter((r) => ["S", "M", "L", "XL", "XXL"].includes(r.size)),
-    priceInr: 1899,
+    priceInr: 999,
     compareAtPriceInr: null,
     colors: ["Obsidian", "Ivory"],
     sizes: ["S", "M", "L", "XL", "XXL"],
@@ -223,8 +227,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.OVERSIZED_TEE.fitNote,
     sizeChartSource: QIKINK_PRESETS.OVERSIZED_TEE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.OVERSIZED_TEE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 1699,
-    compareAtPriceInr: 1999,
+    priceInr: 899,
+    compareAtPriceInr: 1199,
     colors: ["Stone", "Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 36,
@@ -246,7 +250,7 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.REGULAR_TEE.fitNote,
     sizeChartSource: QIKINK_PRESETS.REGULAR_TEE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.REGULAR_TEE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 1299,
+    priceInr: 699,
     compareAtPriceInr: null,
     colors: ["Ivory", "Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
@@ -269,7 +273,7 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.UNISEX_SWEATSHIRT.fitNote,
     sizeChartSource: QIKINK_PRESETS.UNISEX_SWEATSHIRT.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.UNISEX_SWEATSHIRT.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 3299,
+    priceInr: 1599,
     compareAtPriceInr: null,
     colors: ["Charcoal", "Obsidian"],
     sizes: ["S", "M", "L", "XL"],
@@ -292,8 +296,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: "Tailored wide-leg cut with concealed interior drawcord. Waist and outseam dimensions align with Qikink unisex bottomwear sizing.",
     sizeChartSource: QIKINK_PRESETS.JOGGERS_PANTS.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.JOGGERS_PANTS.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 3799,
-    compareAtPriceInr: 4299,
+    priceInr: 1799,
+    compareAtPriceInr: 2199,
     colors: ["Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 19,
@@ -317,8 +321,8 @@ const DEFAULT_PRODUCTS = [
       "Cut with structured layering room over tees or midweight sweatshirts. Exact laid-flat garment measurements are published once mill spec is attached.",
     sizeChartSource: "Supplier/manufacturer mill measurement sheet pending upload",
     sizeMeasurements: [],
-    priceInr: 5499,
-    compareAtPriceInr: null,
+    priceInr: 2499,
+    compareAtPriceInr: 2999,
     colors: ["Stone", "Obsidian"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 14,
@@ -340,8 +344,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: "Heavy-gauge 5GG fisherman rib with natural elasticity and a slightly cropped boxy waist. Exact mill measurements pending upload.",
     sizeChartSource: "Supplier/manufacturer knitwear measurement sheet pending upload",
     sizeMeasurements: [],
-    priceInr: 4199,
-    compareAtPriceInr: 4699,
+    priceInr: 1999,
+    compareAtPriceInr: 2499,
     colors: ["Charcoal", "Stone"],
     sizes: ["S", "M", "L"],
     stockCount: 12,
@@ -382,6 +386,67 @@ const QIKINK_LABELS = {
   FAILED: "Sync Failed"
 };
 
+const STOREFRONT_STUDIO_ORIGIN = "https://thevoidlabel.web.app/assets";
+const STUDIO_PREVIEW_MAP = {
+  hoodie_obsidian: {
+    label: "Unseen Heavyweight Hoodie (Obsidian · 3 views)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_hoodie_obsidian_1796746515576.jpg`
+  },
+  graphic_tee_obsidian: {
+    label: "Monolith Graphic T-shirt (Obsidian · 2 views)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_graphic_tee_obsidian_front_1796749933336.jpg`
+  },
+  oversized_tee_stone: {
+    label: "Void Boxy Oversized Tee (Stone)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_oversized_tee_stone_1796746517251.jpg`
+  },
+  basic_tee_ivory: {
+    label: "Core 260 GSM Basic Tee (Ivory)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_basic_tee_ivory_1796746515669.jpg`
+  },
+  sweatshirt_charcoal: {
+    label: "Charcoal Atelier Sweatshirt (Charcoal)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_void_sweatshirt_charcoal_1796744167405.jpg`
+  },
+  trouser_obsidian: {
+    label: "Pleated Architectural Pant (Obsidian · 2 views)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_trouser_obsidian_1796657968055.jpg`
+  },
+  overshirt_stone: {
+    label: "Stone Wool Overshirt Jacket (Stone)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_overshirt_stone_1796657968746.jpg`
+  },
+  sweater_charcoal: {
+    label: "Monolith Ribbed Knit Sweater (Charcoal)",
+    url: `${STOREFRONT_STUDIO_ORIGIN}/img_sweater_charcoal_1796746517202.jpg`
+  }
+};
+
+function resolveAdminProductThumb(p) {
+  if (Array.isArray(p.imageUrls) && p.imageUrls.length > 0 && p.imageUrls[0]) {
+    return p.imageUrls[0];
+  }
+  if (p.colorImages && typeof p.colorImages === "object") {
+    for (const urls of Object.values(p.colorImages)) {
+      if (Array.isArray(urls) && urls[0]) return urls[0];
+    }
+  }
+  const key = String(p.fallbackKey || "").trim();
+  if (STUDIO_PREVIEW_MAP[key]) return STUDIO_PREVIEW_MAP[key].url;
+  const fallbackById = {
+    "unseen-heavy-hoodie": "hoodie_obsidian",
+    "monolith-graphic-tee": "graphic_tee_obsidian",
+    "void-oversized-drop-tee": "oversized_tee_stone",
+    "core-heavy-basic-tee": "basic_tee_ivory",
+    "charcoal-atelier-crewneck": "sweatshirt_charcoal",
+    "pleated-wide-trouser": "trouser_obsidian",
+    "brushed-wool-overshirt": "overshirt_stone",
+    "ribbed-merino-knit": "sweater_charcoal"
+  };
+  const inferred = fallbackById[p.id];
+  return inferred && STUDIO_PREVIEW_MAP[inferred] ? STUDIO_PREVIEW_MAP[inferred].url : "";
+}
+
 // ============================================================================
 // APPLICATION STATE
 // ============================================================================
@@ -410,6 +475,11 @@ const state = {
   expandedCustomerIds: new Set(),
   editingSizeMeasurements: [],
   editingProductSpecSource: "",
+  editingColors: [],
+  editingSizes: [],
+  editingImageUrls: [],
+  editingColorImages: {},
+  slugManuallyEdited: false,
   toastTimer: null
 };
 
@@ -792,6 +862,87 @@ async function seedOrSyncStoreDefaults() {
   }
 }
 
+async function applyStandardPricing() {
+  if (
+    !confirm(
+      "Update live catalog prices (₹699–₹2,499) and enable FREE pan-India shipping across Firestore?"
+    )
+  ) {
+    return;
+  }
+  const btn = $("btn-apply-standard-pricing");
+  btn.disabled = true;
+  let updatedCount = 0;
+  try {
+    const cfgRef = doc(db, "store_config", "main");
+    const cfgSnap = await getDoc(cfgRef);
+    if (cfgSnap.exists()) {
+      await updateDoc(cfgRef, {
+        announcementText: DEFAULT_CONFIG.announcementText,
+        shippingFeeInr: DEFAULT_CONFIG.shippingFeeInr,
+        freeShippingThresholdInr: DEFAULT_CONFIG.freeShippingThresholdInr,
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      await setDoc(cfgRef, {
+        ...DEFAULT_CONFIG,
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    for (const prod of DEFAULT_PRODUCTS) {
+      const prodRef = doc(db, "products", prod.id);
+      const existing = await getDoc(prodRef);
+      if (existing.exists()) {
+        await updateDoc(prodRef, {
+          priceInr: prod.priceInr,
+          compareAtPriceInr: prod.compareAtPriceInr,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(prodRef, {
+          name: prod.name,
+          category: prod.category,
+          description: prod.description,
+          fitType: prod.fitType,
+          fitNote: prod.fitNote,
+          sizeChartSource: prod.sizeChartSource,
+          sizeMeasurements: prod.sizeMeasurements,
+          priceInr: prod.priceInr,
+          compareAtPriceInr: prod.compareAtPriceInr,
+          colors: prod.colors,
+          colorImages: {},
+          sizes: prod.sizes,
+          stockCount: prod.stockCount,
+          imageUrls: prod.imageUrls,
+          fallbackKey: prod.fallbackKey,
+          featured: prod.featured,
+          newArrival: prod.newArrival,
+          popularityScore: prod.popularityScore,
+          qikinkSkuPrefix: prod.qikinkSkuPrefix,
+          qikinkDesignId: prod.qikinkDesignId,
+          active: prod.active,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      updatedCount += 1;
+    }
+
+    await recordAuditLog(
+      "STANDARD_PRICING_APPLIED",
+      "CATALOG",
+      "pricing",
+      `Applied standard Indian streetwear pricing (₹699–₹2,499) across ${updatedCount} products with free pan-India shipping`
+    );
+    showToast(`Updated ${updatedCount} products & free shipping live`);
+  } catch (err) {
+    showDashboardError(`Failed to apply standard pricing: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // ============================================================================
 // RENDERING: ALL SECTIONS
 // ============================================================================
@@ -1135,17 +1286,18 @@ function renderProductsTab() {
 
   grid.innerHTML = filtered
     .map((p) => {
-      const firstUrl = (p.imageUrls && p.imageUrls[0]) || "";
+      const firstUrl = resolveAdminProductThumb(p);
       const thumb = firstUrl
-        ? `<img class="product-thumb" src="${escapeHtml(firstUrl)}" alt="${escapeHtml(p.name)}" />`
+        ? `<img class="product-thumb" src="${escapeHtml(firstUrl)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'" />`
         : `<div class="product-thumb-placeholder"><span class="mono muted">${escapeHtml(p.fallbackKey || "STUDIO")}</span></div>`;
       const compareHtml =
         p.compareAtPriceInr && Number(p.compareAtPriceInr) > Number(p.priceInr)
           ? `<span class="muted" style="text-decoration:line-through; margin-left:6px;">${formatInr(p.compareAtPriceInr)}</span>`
           : "";
+      const pid = escapeHtml(p.id);
 
       return `
-      <div class="product-card">
+      <div class="product-card" data-prod-card="${pid}">
         <div>
           <div style="display:flex; gap:12px; align-items:flex-start;">
             ${thumb}
@@ -1155,23 +1307,40 @@ function renderProductsTab() {
               <div style="margin-top:4px; font-weight:700;">${formatInr(p.priceInr)}${compareHtml}</div>
             </div>
           </div>
+
           <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
-            <span class="badge ${p.active ? "badge-active" : "badge-inactive"}">${p.active ? "ACTIVE" : "DRAFT"}</span>
-            <span class="badge ${Number(p.stockCount || 0) <= 10 ? "badge-pending" : "badge-neutral"}">STOCK: ${Number(
-        p.stockCount || 0
-      )}</span>
-            ${p.featured ? `<span class="badge badge-blue">FEATURED</span>` : ""}
-            ${p.newArrival ? `<span class="badge badge-neutral">NEW</span>` : ""}
+            <button type="button" class="toggle-pill ${p.active ? "on-active" : ""}" data-toggle-prod-flag="active" data-prod-id="${pid}" title="Toggle Live/Hidden">${p.active ? "● ACTIVE" : "○ HIDDEN"}</button>
+            <button type="button" class="toggle-pill ${p.featured ? "on-featured" : ""}" data-toggle-prod-flag="featured" data-prod-id="${pid}" title="Toggle Featured">${p.featured ? "★ FEATURED" : "FEATURE"}</button>
+            <button type="button" class="toggle-pill ${p.newArrival ? "on-new" : ""}" data-toggle-prod-flag="newArrival" data-prod-id="${pid}" title="Toggle New Arrival">${p.newArrival ? "✦ NEW" : "SET NEW"}</button>
+            <span class="badge ${Number(p.stockCount || 0) <= 10 ? "badge-pending" : "badge-neutral"}">STOCK: ${Number(p.stockCount || 0)}</span>
           </div>
+
+          <div class="quick-edit-strip" style="margin-top:10px;">
+            <div>
+              <label>PRICE ₹</label>
+              <input type="number" class="quick-price-input" min="1" max="500000" step="1" value="${Number(p.priceInr || 0)}" />
+            </div>
+            <div>
+              <label>MRP ₹</label>
+              <input type="number" class="quick-compare-input" min="0" max="500000" step="1" value="${p.compareAtPriceInr ?? ""}" placeholder="—" />
+            </div>
+            <div>
+              <label>STOCK</label>
+              <input type="number" class="quick-stock-input" min="0" max="100000" step="1" value="${Number(p.stockCount || 0)}" />
+            </div>
+            <button type="button" class="btn btn-sm btn-primary quick-save-btn" data-quick-save-prod="${pid}">SAVE</button>
+          </div>
+
           <div class="mono muted" style="margin-top:8px;">
             COLOURS: ${(p.colors || []).join(", ")}<br />
             SIZES: ${(p.sizes || []).join(", ")} · SPEC ROWS: ${(p.sizeMeasurements || []).length}<br />
             QIKINK: ${escapeHtml(p.qikinkSkuPrefix || "—")} / ${escapeHtml(p.qikinkDesignId || "—")}
           </div>
         </div>
-        <div style="display:flex; gap:8px; justify-content:flex-end; border-top:1px solid var(--void-border); padding-top:10px;">
-          <button class="btn btn-sm" data-edit-prod="${escapeHtml(p.id)}">EDIT PRODUCT</button>
-          <button class="btn btn-danger btn-sm" data-del-prod="${escapeHtml(p.id)}">DELETE</button>
+        <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; border-top:1px solid var(--void-border); padding-top:10px;">
+          <button type="button" class="btn btn-sm" data-dup-prod="${pid}">DUPLICATE</button>
+          <button type="button" class="btn btn-sm" data-edit-prod="${pid}">EDIT ALL</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-prod="${pid}">DELETE</button>
         </div>
       </div>`;
     })
@@ -1269,10 +1438,14 @@ function populateStorefrontForm() {
   $("cfg-hero-subheadline").value = cfg.heroSubheadline || "";
   $("cfg-story-headline").value = cfg.storyHeadline || "";
   $("cfg-story-body").value = cfg.storyBody || "";
-  $("cfg-shipping-fee").value = Number(cfg.shippingFeeInr ?? 149);
-  $("cfg-free-threshold").value = Number(cfg.freeShippingThresholdInr ?? 2999);
+  $("cfg-shipping-fee").value = Number(cfg.shippingFeeInr ?? 0);
+  $("cfg-free-threshold").value = Number(cfg.freeShippingThresholdInr ?? 0);
   $("cfg-tax-rate").value = Number(cfg.taxRatePercent ?? 12);
   $("cfg-support-email").value = cfg.supportEmailPlaceholder || "";
+  $("cfg-merchant-upi-id").value = cfg.merchantUpiId || "";
+  $("cfg-merchant-payee-name").value = cfg.merchantPayeeName || "NorthStar Devs";
+  $("cfg-card-link-url").value = cfg.cardPaymentLinkUrl || "";
+  $("cfg-card-enabled").checked = cfg.cardCheckoutEnabled !== false;
   $("cfg-cod-enabled").checked = Boolean(cfg.codEnabled);
 }
 
@@ -1469,65 +1642,380 @@ async function quickQueueOrderForPod(orderId) {
 }
 
 // ============================================================================
-// PRODUCT EDITOR MODAL
+// PRODUCT CONTROL CENTER & INLINE QUICK ACTIONS
 // ============================================================================
-function renderSizeSpecPreview() {
-  const rows = state.editingSizeMeasurements || [];
-  const src = state.editingProductSpecSource || $("prod-size-source").value || "No spec source";
-  if (rows.length === 0) {
-    $("prod-size-spec-preview").innerHTML = `<span class="muted">${escapeHtml(src)} · 0 measurement rows</span>`;
+async function quickSaveProductPricingStock(productId) {
+  const card = document.querySelector(`[data-prod-card="${CSS.escape(productId)}"]`);
+  const prod = state.products.find((p) => p.id === productId);
+  if (!card || !prod) return;
+
+  const priceVal = Number(card.querySelector(".quick-price-input")?.value);
+  const compareRaw = String(card.querySelector(".quick-compare-input")?.value ?? "").trim();
+  const stockVal = Math.trunc(Number(card.querySelector(".quick-stock-input")?.value ?? 0));
+
+  if (!Number.isFinite(priceVal) || priceVal <= 0 || priceVal > 500000) {
+    showToast("Price must be between ₹1 and ₹5,00,000");
     return;
   }
-  const summary = rows
-    .map((r) => {
-      const parts = [r.size];
-      if (r.chestIn) parts.push(`Chest ${r.chestIn}`);
-      if (r.shoulderIn) parts.push(`Shld ${r.shoulderIn}`);
-      if (r.lengthIn) parts.push(`Len ${r.lengthIn}`);
-      if (r.sleeveIn) parts.push(`Slv ${r.sleeveIn}`);
-      if (r.waistIn) parts.push(`Waist ${r.waistIn}`);
-      if (r.outseamIn) parts.push(`Out ${r.outseamIn}`);
-      return parts.join(" · ");
-    })
-    .join("<br />");
-  $("prod-size-spec-preview").innerHTML = `<div class="mono" style="margin-bottom:4px;">${escapeHtml(
-    src
-  )}</div><div class="mono muted" style="text-transform:none;">${summary}</div>`;
+  if (!Number.isFinite(stockVal) || stockVal < 0 || stockVal > 100000) {
+    showToast("Stock must be between 0 and 1,00,000");
+    return;
+  }
+
+  let compareAtPriceInr = null;
+  if (compareRaw !== "") {
+    const num = Number(compareRaw);
+    if (!Number.isFinite(num) || num < 0 || num > 500000) {
+      showToast("Compare-at price must be between 0 and ₹5,00,000");
+      return;
+    }
+    compareAtPriceInr = num;
+  }
+
+  try {
+    await updateDoc(doc(db, "products", productId), {
+      priceInr: priceVal,
+      compareAtPriceInr,
+      stockCount: stockVal,
+      updatedAt: serverTimestamp()
+    });
+    await recordAuditLog(
+      "PRODUCT_QUICK_UPDATED",
+      "PRODUCT",
+      productId,
+      `${prod.name}: ${formatInr(priceVal)}${compareAtPriceInr ? ` (MRP ${formatInr(compareAtPriceInr)})` : ""}, stock=${stockVal}`
+    );
+    showToast(`Saved ${prod.name}: ${formatInr(priceVal)} · Stock ${stockVal}`);
+  } catch (err) {
+    showDashboardError(`Quick save failed: ${err.message}`);
+  }
 }
 
-function openProductModal(productId = null) {
-  const prod = productId ? state.products.find((p) => p.id === productId) : null;
-  $("modal-product-title").textContent = prod ? `EDIT: ${prod.name}` : "NEW PRODUCT";
-  $("prod-id").value = prod ? prod.id : "";
-  $("prod-name").value = prod?.name || "";
-  $("prod-category").value = prod?.category || state.collections[0]?.name || "Hoodies";
-  $("prod-description").value = prod?.description || "";
-  $("prod-price").value = prod?.priceInr ?? 1999;
-  $("prod-compare-price").value = prod?.compareAtPriceInr ?? "";
-  $("prod-stock").value = prod?.stockCount ?? 25;
-  $("prod-colors").value = (prod?.colors || ["Obsidian"]).join(", ");
-  $("prod-sizes").value = (prod?.sizes || ["S", "M", "L", "XL"]).join(", ");
-  $("prod-popularity").value = prod?.popularityScore ?? 60;
-  $("prod-fallback-key").value = prod?.fallbackKey || "none";
-  $("prod-qikink-sku").value = prod?.qikinkSkuPrefix || "";
-  $("prod-qikink-design").value = prod?.qikinkDesignId || "";
-  $("prod-fit-type").value = prod?.fitType || "";
-  $("prod-size-source").value = prod?.sizeChartSource || "";
-  $("prod-fit-note").value = prod?.fitNote || "";
-  $("prod-image-urls").value = (prod?.imageUrls || []).join("\n");
+async function quickToggleProductFlag(productId, flag) {
+  if (!["active", "featured", "newArrival"].includes(flag)) return;
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+  const nextVal = !Boolean(prod[flag]);
+  try {
+    await updateDoc(doc(db, "products", productId), {
+      [flag]: nextVal,
+      updatedAt: serverTimestamp()
+    });
+    await recordAuditLog("PRODUCT_FLAG_TOGGLED", "PRODUCT", productId, `${prod.name}: ${flag}=${nextVal}`);
+    showToast(`${prod.name}: ${flag} = ${nextVal ? "ON" : "OFF"}`);
+  } catch (err) {
+    showDashboardError(`Toggle failed: ${err.message}`);
+  }
+}
 
-  const colorImagesMap = prod?.colorImages || {};
-  $("prod-color-images").value = Object.entries(colorImagesMap)
-    .map(([col, urls]) => `${col}: ${(urls || []).join(", ")}`)
-    .join("\n");
+function renderDiscountPreview() {
+  const price = Number($("prod-price").value || 0);
+  const compare = Number($("prod-compare-price").value || 0);
+  const el = $("prod-discount-preview");
+  if (price > 0 && compare > price) {
+    const pct = Math.round(((compare - price) / compare) * 100);
+    el.textContent = `${pct}% OFF STRIKETHROUGH`;
+    el.className = "badge badge-paid";
+    el.classList.remove("hidden");
+  } else {
+    el.classList.add("hidden");
+  }
+}
 
-  $("prod-active").checked = prod ? Boolean(prod.active) : true;
-  $("prod-featured").checked = Boolean(prod?.featured);
-  $("prod-new-arrival").checked = Boolean(prod?.newArrival);
+function renderColorChipsEditor() {
+  const cols = state.editingColors;
+  $("prod-colors").value = cols.join(", ");
+  $("prod-colors-chips").innerHTML =
+    cols.length === 0
+      ? `<span class="muted">No colours added yet.</span>`
+      : cols
+          .map(
+            (c, idx) =>
+              `<span class="variant-chip">${escapeHtml(c)}<button type="button" data-remove-color="${idx}" aria-label="Remove colour">×</button></span>`
+          )
+          .join("");
+  renderColorImagesEditor();
+  renderSkuPreview();
+}
 
-  state.editingSizeMeasurements = Array.isArray(prod?.sizeMeasurements) ? [...prod.sizeMeasurements] : [];
-  state.editingProductSpecSource = prod?.sizeChartSource || "";
+function addColorToEditor(rawColor) {
+  const clean = String(rawColor || "").trim().slice(0, 32);
+  if (!clean) return;
+  if (state.editingColors.length >= 10) {
+    showToast("Maximum 10 colours per product.");
+    return;
+  }
+  if (!state.editingColors.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+    state.editingColors.push(clean);
+  }
+  renderColorChipsEditor();
+}
+
+function renderSizeTogglesEditor() {
+  const sizes = state.editingSizes;
+  $("prod-sizes").value = sizes.join(", ");
+  $("prod-size-toggles")
+    .querySelectorAll("[data-toggle-size]")
+    .forEach((btn) => {
+      const sz = btn.dataset.toggleSize;
+      btn.classList.toggle("active", sizes.some((s) => s.toUpperCase() === sz.toUpperCase()));
+    });
+  const customSizes = sizes.filter((s) => !["XS", "S", "M", "L", "XL", "XXL", "3XL"].includes(s.toUpperCase()));
+  $("prod-sizes-selected").textContent =
+    sizes.length === 0
+      ? "SELECT AT LEAST 1 SIZE"
+      : `SELECTED ORDER: ${sizes.join(" · ")}${customSizes.length ? ` (CUSTOM: ${customSizes.join(", ")})` : ""}`;
+  renderSkuPreview();
+}
+
+function toggleSizeInEditor(sz) {
+  const idx = state.editingSizes.findIndex((s) => s.toUpperCase() === sz.toUpperCase());
+  if (idx >= 0) {
+    state.editingSizes.splice(idx, 1);
+  } else {
+    if (state.editingSizes.length >= 10) {
+      showToast("Maximum 10 sizes per product.");
+      return;
+    }
+    state.editingSizes.push(sz);
+  }
+  renderSizeTogglesEditor();
+}
+
+function addCustomSizeToEditor(rawSize) {
+  const clean = String(rawSize || "").trim().toUpperCase().slice(0, 16);
+  if (!clean) return;
+  if (state.editingSizes.length >= 10) {
+    showToast("Maximum 10 sizes per product.");
+    return;
+  }
+  if (!state.editingSizes.some((s) => s.toUpperCase() === clean)) {
+    state.editingSizes.push(clean);
+  }
+  renderSizeTogglesEditor();
+}
+
+function renderStudioAssetPreview() {
+  const key = $("prod-fallback-key").value;
+  const info = STUDIO_PREVIEW_MAP[key];
+  const box = $("prod-studio-preview");
+  if (!info) {
+    box.innerHTML = `<div class="mono muted">NO BUILT-IN STUDIO PHOTO SELECTED — CUSTOM IMAGE URLS WILL BE USED</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <img src="${escapeHtml(info.url)}" alt="${escapeHtml(info.label)}" onerror="this.style.display='none'" />
+    <div>
+      <div class="mono">BUILT-IN ASSET: ${escapeHtml(key)}</div>
+      <div class="muted" style="font-size:12px;">${escapeHtml(info.label)}</div>
+    </div>`;
+}
+
+function renderGalleryImagesEditor() {
+  const urls = state.editingImageUrls;
+  $("prod-image-urls").value = urls.join("\n");
+  const grid = $("prod-gallery-preview-grid");
+  if (urls.length === 0) {
+    grid.innerHTML = `<div class="mono muted" style="grid-column:1/-1;">No custom gallery URLs yet — built-in studio asset will be used if selected above.</div>`;
+    return;
+  }
+  grid.innerHTML = urls
+    .map(
+      (url, idx) => `
+    <div class="media-preview-card">
+      <img src="${escapeHtml(url)}" alt="View ${idx + 1}" onerror="this.alt='Broken URL'" />
+      <div class="mono muted" style="font-size:9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">VIEW 0${idx + 1}</div>
+      <div style="display:flex; gap:4px; justify-content:space-between;">
+        <button type="button" class="btn btn-sm" data-move-gallery="${idx}:-1" ${idx === 0 ? "disabled" : ""} style="padding:3px 7px;">←</button>
+        <button type="button" class="btn btn-sm" data-move-gallery="${idx}:1" ${idx === urls.length - 1 ? "disabled" : ""} style="padding:3px 7px;">→</button>
+        <button type="button" class="btn btn-danger btn-sm" data-remove-gallery="${idx}" style="padding:3px 7px;">×</button>
+      </div>
+    </div>`
+    )
+    .join("");
+}
+
+function addGalleryUrlsFromInput(raw) {
+  const incoming = String(raw || "")
+    .split(/[\r\n,]+/)
+    .map((u) => u.trim())
+    .filter(Boolean);
+  for (const url of incoming) {
+    if (state.editingImageUrls.length >= 8) {
+      showToast("Maximum 8 gallery photos per product.");
+      break;
+    }
+    if (!state.editingImageUrls.includes(url)) state.editingImageUrls.push(url);
+  }
+  renderGalleryImagesEditor();
+}
+
+function renderColorImagesEditor() {
+  const select = $("prod-color-img-select");
+  const curSelected = select.value;
+  const allColors = [...new Set([...state.editingColors, ...Object.keys(state.editingColorImages)])];
+  select.innerHTML =
+    allColors.length === 0
+      ? `<option value="">Add a colour above first</option>`
+      : allColors.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+  if (allColors.includes(curSelected)) select.value = curSelected;
+
+  const lines = Object.entries(state.editingColorImages)
+    .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+    .map(([col, arr]) => `${col}: ${arr.join(", ")}`);
+  $("prod-color-images").value = lines.join("\n");
+
+  const entries = Object.entries(state.editingColorImages).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+  const listEl = $("prod-color-images-list");
+  if (entries.length === 0) {
+    listEl.innerHTML = `<div class="mono muted">No colour-specific images attached yet.</div>`;
+    return;
+  }
+  listEl.innerHTML = entries
+    .map(
+      ([col, urls]) => `
+    <div style="border:1px solid var(--void-border); padding:10px; margin-bottom:8px; background:var(--void-ivory-soft);">
+      <div class="mono" style="margin-bottom:6px;">${escapeHtml(col)} (${urls.length})</div>
+      <div class="media-preview-grid" style="margin-top:0;">
+        ${urls
+          .map(
+            (u, idx) => `
+          <div class="media-preview-card">
+            <img src="${escapeHtml(u)}" alt="${escapeHtml(col)} ${idx + 1}" />
+            <button type="button" class="btn btn-danger btn-sm" data-remove-color-img="${escapeHtml(col)}:${idx}">REMOVE</button>
+          </div>`
+          )
+          .join("")}
+      </div>
+    </div>`
+    )
+    .join("");
+}
+
+function renderSizeSpecPreview() {
+  const rows = state.editingSizeMeasurements || [];
+  const wrap = $("prod-size-table-wrap");
+  if (rows.length === 0) {
+    wrap.innerHTML = `<div class="info-box" style="margin:6px 0 0 0;"><span class="muted">No custom measurement rows. Click a Qikink spec preset above or "+ ADD SIZE ROW" to define exact inch measurements.</span></div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table style="margin-top:6px;">
+      <thead>
+        <tr>
+          <th>SIZE</th>
+          <th>CHEST</th>
+          <th>SHOULDER</th>
+          <th>LENGTH</th>
+          <th>SLEEVE</th>
+          <th>WAIST</th>
+          <th>OUTSEAM</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows
+          .map(
+            (r, idx) => `
+          <tr data-size-row="${idx}">
+            <td><input type="text" class="size-table-input" data-size-field="size" value="${escapeHtml(r.size || "")}" placeholder="M" /></td>
+            <td><input type="text" class="size-table-input" data-size-field="chestIn" value="${escapeHtml(r.chestIn || "")}" placeholder='42"' /></td>
+            <td><input type="text" class="size-table-input" data-size-field="shoulderIn" value="${escapeHtml(r.shoulderIn || "")}" placeholder='19"' /></td>
+            <td><input type="text" class="size-table-input" data-size-field="lengthIn" value="${escapeHtml(r.lengthIn || "")}" placeholder='28"' /></td>
+            <td><input type="text" class="size-table-input" data-size-field="sleeveIn" value="${escapeHtml(r.sleeveIn || "")}" placeholder='8.5"' /></td>
+            <td><input type="text" class="size-table-input" data-size-field="waistIn" value="${escapeHtml(r.waistIn || "")}" placeholder='32"' /></td>
+            <td><input type="text" class="size-table-input" data-size-field="outseamIn" value="${escapeHtml(r.outseamIn || "")}" placeholder='40"' /></td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-del-size-row="${idx}" style="padding:3px 8px;">×</button></td>
+          </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>`;
+}
+
+function renderSkuPreview() {
+  const prefix = ($("prod-qikink-sku").value || "TVL").trim().toUpperCase();
+  const design = ($("prod-qikink-design").value || "NO-DESIGN").trim().toUpperCase();
+  const sampleCol = (state.editingColors[0] || "OBS").slice(0, 3).toUpperCase();
+  const sampleSize = (state.editingSizes[0] || "M").toUpperCase();
+  $("prod-sku-preview").textContent = `SAMPLE VARIANT SKU: ${prefix}-${sampleCol}-${sampleSize} · DESIGN: ${design}`;
+}
+
+function openProductModal(productId = null, duplicateFromId = null) {
+  const sourceProd = duplicateFromId
+    ? state.products.find((p) => p.id === duplicateFromId)
+    : productId
+      ? state.products.find((p) => p.id === productId)
+      : null;
+  const isDuplicate = Boolean(duplicateFromId && sourceProd);
+  const isEdit = Boolean(productId && sourceProd && !isDuplicate);
+
+  $("modal-product-title").textContent = isEdit
+    ? `EDIT: ${sourceProd.name}`
+    : isDuplicate
+      ? `DUPLICATE FROM: ${sourceProd.name}`
+      : "NEW PRODUCT";
+  $("prod-id").value = isEdit ? sourceProd.id : "";
+  $("btn-modal-duplicate-product").classList.toggle("hidden", !isEdit);
+  $("btn-modal-duplicate-product").dataset.dupSource = isEdit ? sourceProd.id : "";
+
+  const slugInput = $("prod-slug");
+  slugInput.value = isEdit ? sourceProd.id : isDuplicate ? `${sourceProd.id}-copy` : "";
+  slugInput.disabled = isEdit;
+  state.slugManuallyEdited = isEdit || isDuplicate;
+
+  $("prod-name").value = sourceProd ? (isDuplicate ? `${sourceProd.name} (Copy)` : sourceProd.name) : "";
+  $("prod-category").value = sourceProd?.category || state.collections[0]?.name || "Hoodies";
+  $("prod-description").value = sourceProd?.description || "";
+  $("prod-price").value = sourceProd?.priceInr ?? 999;
+  $("prod-compare-price").value = sourceProd?.compareAtPriceInr ?? "";
+  $("prod-stock").value = sourceProd?.stockCount ?? 25;
+  $("prod-popularity").value = sourceProd?.popularityScore ?? 60;
+
+  const fallbackSelect = $("prod-fallback-key");
+  const fbKey = sourceProd?.fallbackKey || "none";
+  if ([...fallbackSelect.options].some((o) => o.value === fbKey)) {
+    fallbackSelect.value = fbKey;
+  } else {
+    fallbackSelect.value = "none";
+  }
+
+  $("prod-qikink-sku").value = sourceProd?.qikinkSkuPrefix || "";
+  $("prod-qikink-design").value = sourceProd?.qikinkDesignId || "";
+  $("prod-fit-type").value = sourceProd?.fitType || "";
+  $("prod-size-source").value = sourceProd?.sizeChartSource || "";
+  $("prod-fit-note").value = sourceProd?.fitNote || "";
+
+  $("prod-active").checked = sourceProd ? Boolean(sourceProd.active) : true;
+  $("prod-featured").checked = Boolean(sourceProd?.featured);
+  $("prod-new-arrival").checked = Boolean(sourceProd?.newArrival);
+
+  state.editingColors = Array.isArray(sourceProd?.colors) && sourceProd.colors.length > 0 ? [...sourceProd.colors] : ["Obsidian"];
+  state.editingSizes = Array.isArray(sourceProd?.sizes) && sourceProd.sizes.length > 0 ? [...sourceProd.sizes] : ["S", "M", "L", "XL"];
+  state.editingImageUrls = Array.isArray(sourceProd?.imageUrls) ? [...sourceProd.imageUrls] : [];
+  const ci = {};
+  Object.entries(sourceProd?.colorImages || {}).forEach(([k, v]) => {
+    if (Array.isArray(v) && v.length > 0) ci[k] = [...v];
+  });
+  state.editingColorImages = ci;
+
+  state.editingSizeMeasurements = Array.isArray(sourceProd?.sizeMeasurements)
+    ? sourceProd.sizeMeasurements.map((r) => ({ ...r }))
+    : [];
+  state.editingProductSpecSource = sourceProd?.sizeChartSource || "";
+
+  $("prod-add-color-input").value = "";
+  $("prod-add-size-input").value = "";
+  $("prod-add-gallery-url").value = "";
+  $("prod-add-color-img-url").value = "";
+
+  renderDiscountPreview();
+  renderColorChipsEditor();
+  renderSizeTogglesEditor();
+  renderStudioAssetPreview();
+  renderGalleryImagesEditor();
   renderSizeSpecPreview();
+  renderSkuPreview();
 
   $("modal-product").classList.remove("hidden");
 }
@@ -1555,46 +2043,44 @@ async function saveProductForm(e) {
   const existingId = $("prod-id").value.trim();
   const existing = existingId ? state.products.find((p) => p.id === existingId) : null;
   const name = $("prod-name").value.trim();
-  const productId = existingId || slugifyId(name);
+  const rawSlug = $("prod-slug").value.trim();
+  const productId = existingId || slugifyId(rawSlug || name).slice(0, 128);
 
-  const colors = $("prod-colors")
-    .value.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 10);
-  const sizes = $("prod-sizes")
-    .value.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 10);
+  const colors = state.editingColors.map((s) => s.trim()).filter(Boolean).slice(0, 10);
+  const sizes = state.editingSizes.map((s) => s.trim()).filter(Boolean).slice(0, 10);
 
-  if (!name || colors.length === 0 || sizes.length === 0) {
-    showToast("Product name, at least 1 colour, and 1 size are required.");
+  if (!name || !productId || colors.length === 0 || sizes.length === 0) {
+    showToast("Product name, ID/slug, at least 1 colour, and 1 size are required.");
     return;
   }
 
-  const imageUrls = $("prod-image-urls")
-    .value.split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 8);
+  const priceInr = Number($("prod-price").value);
+  if (!Number.isFinite(priceInr) || priceInr <= 0 || priceInr > 500000) {
+    showToast("Selling price must be between ₹1 and ₹5,00,000.");
+    return;
+  }
 
+  const imageUrls = state.editingImageUrls.map((s) => s.trim()).filter(Boolean).slice(0, 8);
   const colorImages = {};
-  $("prod-color-images")
-    .value.split(/\r?\n/)
-    .forEach((line) => {
-      const idx = line.indexOf(":");
-      if (idx > 0) {
-        const col = line.slice(0, idx).trim();
-        const urls = line
-          .slice(idx + 1)
-          .split(",")
-          .map((u) => u.trim())
-          .filter(Boolean)
-          .slice(0, 8);
-        if (col && urls.length > 0) colorImages[col] = urls;
-      }
-    });
+  Object.entries(state.editingColorImages).forEach(([col, urls]) => {
+    const clean = (urls || []).map((u) => String(u).trim()).filter(Boolean).slice(0, 8);
+    if (col && clean.length > 0 && Object.keys(colorImages).length < 10) {
+      colorImages[col] = clean;
+    }
+  });
+
+  const cleanedSizeRows = state.editingSizeMeasurements
+    .map((r) => ({
+      size: String(r.size || "").trim().slice(0, 16),
+      chestIn: String(r.chestIn || "").trim().slice(0, 16),
+      shoulderIn: String(r.shoulderIn || "").trim().slice(0, 16),
+      lengthIn: String(r.lengthIn || "").trim().slice(0, 16),
+      sleeveIn: String(r.sleeveIn || "").trim().slice(0, 16),
+      waistIn: String(r.waistIn || "").trim().slice(0, 16),
+      outseamIn: String(r.outseamIn || "").trim().slice(0, 16)
+    }))
+    .filter((r) => r.size)
+    .slice(0, 12);
 
   const compareRaw = $("prod-compare-price").value.trim();
   const compareAtPriceInr = compareRaw === "" ? null : Number(compareRaw);
@@ -1606,18 +2092,18 @@ async function saveProductForm(e) {
     fitType: $("prod-fit-type").value.trim().slice(0, 60),
     fitNote: $("prod-fit-note").value.trim().slice(0, 500),
     sizeChartSource: $("prod-size-source").value.trim().slice(0, 160),
-    sizeMeasurements: state.editingSizeMeasurements.slice(0, 12),
-    priceInr: Number($("prod-price").value),
+    sizeMeasurements: cleanedSizeRows,
+    priceInr,
     compareAtPriceInr: Number.isFinite(compareAtPriceInr) ? compareAtPriceInr : null,
     colors,
     colorImages,
     sizes,
-    stockCount: Math.trunc(Number($("prod-stock").value || 0)),
+    stockCount: Math.max(0, Math.min(100000, Math.trunc(Number($("prod-stock").value || 0)))),
     imageUrls,
     fallbackKey: ($("prod-fallback-key").value.trim() || "none").slice(0, 40),
     featured: $("prod-featured").checked,
     newArrival: $("prod-new-arrival").checked,
-    popularityScore: Math.trunc(Number($("prod-popularity").value || 0)),
+    popularityScore: Math.max(0, Math.min(1000000, Math.trunc(Number($("prod-popularity").value || 0)))),
     qikinkSkuPrefix: $("prod-qikink-sku").value.trim().slice(0, 64),
     qikinkDesignId: $("prod-qikink-design").value.trim().slice(0, 64),
     active: $("prod-active").checked,
@@ -1717,6 +2203,11 @@ async function deleteCollectionById(colId) {
 // ============================================================================
 async function saveStorefrontConfigForm(e) {
   e.preventDefault();
+  const cardLinkRaw = $("cfg-card-link-url").value.trim().slice(0, 500);
+  if (cardLinkRaw && !/^https?:\/\//i.test(cardLinkRaw)) {
+    showToast("Card payment link must start with https:// or http://");
+    return;
+  }
   const payload = {
     announcementText: $("cfg-announcement").value.trim().slice(0, 200),
     announcementActive: $("cfg-announcement-active").checked,
@@ -1725,6 +2216,10 @@ async function saveStorefrontConfigForm(e) {
     storyHeadline: $("cfg-story-headline").value.trim().slice(0, 120),
     storyBody: $("cfg-story-body").value.trim().slice(0, 1500),
     codEnabled: $("cfg-cod-enabled").checked,
+    merchantUpiId: $("cfg-merchant-upi-id").value.trim().slice(0, 100),
+    merchantPayeeName: ($("cfg-merchant-payee-name").value.trim() || "NorthStar Devs").slice(0, 80),
+    cardPaymentLinkUrl: cardLinkRaw,
+    cardCheckoutEnabled: $("cfg-card-enabled").checked,
     shippingFeeInr: Number($("cfg-shipping-fee").value || 0),
     freeShippingThresholdInr: Number($("cfg-free-threshold").value || 0),
     taxRatePercent: Number($("cfg-tax-rate").value || 0),
@@ -1738,7 +2233,7 @@ async function saveStorefrontConfigForm(e) {
       "STORE_CONFIG_UPDATED",
       "STORE_CONFIG",
       "main",
-      `Updated announcement, hero copy, shipping/GST & COD=${payload.codEnabled}`
+      `Updated storefront config (UPI=${payload.merchantUpiId || "unset"}, Payee=${payload.merchantPayeeName}, Card=${payload.cardCheckoutEnabled}, COD=${payload.codEnabled})`
     );
     showToast("Storefront configuration saved live");
   } catch (err) {
@@ -1804,8 +2299,73 @@ function wireEvents() {
     const editProdBtn = e.target.closest("[data-edit-prod]");
     if (editProdBtn) openProductModal(editProdBtn.dataset.editProd);
 
+    const dupProdBtn = e.target.closest("[data-dup-prod]");
+    if (dupProdBtn) openProductModal(null, dupProdBtn.dataset.dupProd);
+
+    const quickSaveProdBtn = e.target.closest("[data-quick-save-prod]");
+    if (quickSaveProdBtn) quickSaveProductPricingStock(quickSaveProdBtn.dataset.quickSaveProd);
+
+    const toggleFlagBtn = e.target.closest("[data-toggle-prod-flag]");
+    if (toggleFlagBtn) {
+      quickToggleProductFlag(toggleFlagBtn.dataset.prodId, toggleFlagBtn.dataset.toggleProdFlag);
+    }
+
     const delProdBtn = e.target.closest("[data-del-prod]");
     if (delProdBtn) deleteProductById(delProdBtn.dataset.delProd);
+
+    const remColorBtn = e.target.closest("[data-remove-color]");
+    if (remColorBtn) {
+      const idx = Number(remColorBtn.dataset.removeColor);
+      if (state.editingColors.length <= 1) {
+        showToast("Keep at least 1 colour.");
+      } else {
+        state.editingColors.splice(idx, 1);
+        renderColorChipsEditor();
+      }
+    }
+
+    const quickColorBtn = e.target.closest("[data-quick-color]");
+    if (quickColorBtn) addColorToEditor(quickColorBtn.dataset.quickColor);
+
+    const toggleSizeBtn = e.target.closest("[data-toggle-size]");
+    if (toggleSizeBtn) toggleSizeInEditor(toggleSizeBtn.dataset.toggleSize);
+
+    const moveGalleryBtn = e.target.closest("[data-move-gallery]");
+    if (moveGalleryBtn) {
+      const [idxStr, dirStr] = moveGalleryBtn.dataset.moveGallery.split(":");
+      const idx = Number(idxStr);
+      const next = idx + Number(dirStr);
+      if (next >= 0 && next < state.editingImageUrls.length) {
+        const tmp = state.editingImageUrls[idx];
+        state.editingImageUrls[idx] = state.editingImageUrls[next];
+        state.editingImageUrls[next] = tmp;
+        renderGalleryImagesEditor();
+      }
+    }
+
+    const remGalleryBtn = e.target.closest("[data-remove-gallery]");
+    if (remGalleryBtn) {
+      state.editingImageUrls.splice(Number(remGalleryBtn.dataset.removeGallery), 1);
+      renderGalleryImagesEditor();
+    }
+
+    const remColImgBtn = e.target.closest("[data-remove-color-img]");
+    if (remColImgBtn) {
+      const colonIdx = remColImgBtn.dataset.removeColorImg.lastIndexOf(":");
+      const col = remColImgBtn.dataset.removeColorImg.slice(0, colonIdx);
+      const idx = Number(remColImgBtn.dataset.removeColorImg.slice(colonIdx + 1));
+      if (Array.isArray(state.editingColorImages[col])) {
+        state.editingColorImages[col].splice(idx, 1);
+        if (state.editingColorImages[col].length === 0) delete state.editingColorImages[col];
+        renderColorImagesEditor();
+      }
+    }
+
+    const delSizeRowBtn = e.target.closest("[data-del-size-row]");
+    if (delSizeRowBtn) {
+      state.editingSizeMeasurements.splice(Number(delSizeRowBtn.dataset.delSizeRow), 1);
+      renderSizeSpecPreview();
+    }
 
     const editColBtn = e.target.closest("[data-edit-col]");
     if (editColBtn) openCollectionModal(editColBtn.dataset.editCol);
@@ -1873,10 +2433,87 @@ function wireEvents() {
   $("btn-cancel-order-modal").addEventListener("click", () => $("modal-order").classList.add("hidden"));
   $("form-order-update").addEventListener("submit", saveOrderUpdate);
 
+  $("btn-apply-standard-pricing").addEventListener("click", applyStandardPricing);
   $("btn-new-product").addEventListener("click", () => openProductModal(null));
+  $("btn-modal-duplicate-product").addEventListener("click", () => {
+    const src = $("btn-modal-duplicate-product").dataset.dupSource;
+    if (src) openProductModal(null, src);
+  });
   $("btn-close-product-modal").addEventListener("click", () => $("modal-product").classList.add("hidden"));
   $("btn-cancel-product-modal").addEventListener("click", () => $("modal-product").classList.add("hidden"));
   $("form-product-save").addEventListener("submit", saveProductForm);
+
+  $("prod-name").addEventListener("input", (e) => {
+    if (!$("prod-id").value && !state.slugManuallyEdited) {
+      $("prod-slug").value = slugifyId(e.target.value).slice(0, 128);
+    }
+  });
+  $("prod-slug").addEventListener("input", () => {
+    state.slugManuallyEdited = true;
+  });
+  $("prod-price").addEventListener("input", renderDiscountPreview);
+  $("prod-compare-price").addEventListener("input", renderDiscountPreview);
+  $("prod-fallback-key").addEventListener("change", renderStudioAssetPreview);
+  $("prod-qikink-sku").addEventListener("input", renderSkuPreview);
+  $("prod-qikink-design").addEventListener("input", renderSkuPreview);
+
+  $("btn-add-color").addEventListener("click", () => {
+    addColorToEditor($("prod-add-color-input").value);
+    $("prod-add-color-input").value = "";
+  });
+  $("btn-add-size").addEventListener("click", () => {
+    addCustomSizeToEditor($("prod-add-size-input").value);
+    $("prod-add-size-input").value = "";
+  });
+  $("btn-add-gallery-url").addEventListener("click", () => {
+    addGalleryUrlsFromInput($("prod-add-gallery-url").value);
+    $("prod-add-gallery-url").value = "";
+  });
+  $("btn-add-color-img-url").addEventListener("click", () => {
+    const col = $("prod-color-img-select").value;
+    const url = $("prod-add-color-img-url").value.trim();
+    if (!col || !url) {
+      showToast("Pick a colour and paste an image URL first.");
+      return;
+    }
+    if (!Array.isArray(state.editingColorImages[col])) state.editingColorImages[col] = [];
+    if (state.editingColorImages[col].length >= 8) {
+      showToast(`Maximum 8 images for ${col}.`);
+      return;
+    }
+    if (!state.editingColorImages[col].includes(url)) state.editingColorImages[col].push(url);
+    $("prod-add-color-img-url").value = "";
+    renderColorImagesEditor();
+  });
+
+  $("btn-add-size-row").addEventListener("click", () => {
+    if (state.editingSizeMeasurements.length >= 12) {
+      showToast("Maximum 12 size chart rows per product.");
+      return;
+    }
+    state.editingSizeMeasurements.push({
+      size: "",
+      chestIn: "",
+      shoulderIn: "",
+      lengthIn: "",
+      sleeveIn: "",
+      waistIn: "",
+      outseamIn: ""
+    });
+    renderSizeSpecPreview();
+  });
+
+  $("prod-size-table-wrap").addEventListener("input", (e) => {
+    const input = e.target.closest("[data-size-field]");
+    const rowEl = e.target.closest("[data-size-row]");
+    if (!input || !rowEl) return;
+    const idx = Number(rowEl.dataset.sizeRow);
+    const field = input.dataset.sizeField;
+    if (state.editingSizeMeasurements[idx]) {
+      state.editingSizeMeasurements[idx][field] = input.value;
+    }
+  });
+
   $("fit-type-chips").addEventListener("click", (e) => {
     const chip = e.target.closest("[data-fit]");
     if (chip) $("prod-fit-type").value = chip.dataset.fit;

@@ -166,7 +166,7 @@ const QIKINK_PRESETS = {
 };
 
 const DEFAULT_CONFIG = {
-  announcementText: "AW26 DROP LIVE · BUILT FOR THE UNSEEN · COMPLIMENTARY SHIPPING OVER ₹2,999",
+  announcementText: "AW26 DROP LIVE · BUILT FOR THE UNSEEN · FREE PAN-INDIA SHIPPING",
   announcementActive: true,
   heroHeadline: "BUILT FOR THE UNSEEN.",
   heroSubheadline: "Streetwear without boundaries.",
@@ -174,8 +174,12 @@ const DEFAULT_CONFIG = {
   storyBody:
     "THE VOID LABEL crafts architectural Indian streetwear in heavyweight combed cottons and structured brushed fleece. Designed for permanence, movement, and restraint.",
   codEnabled: false,
-  shippingFeeInr: 149,
-  freeShippingThresholdInr: 2999,
+  merchantUpiId: "",
+  merchantPayeeName: "NorthStar Devs",
+  cardPaymentLinkUrl: "",
+  cardCheckoutEnabled: true,
+  shippingFeeInr: 0,
+  freeShippingThresholdInr: 0,
   taxRatePercent: 12,
   supportEmailPlaceholder: "concierge@thevoidlabel.in"
 };
@@ -202,8 +206,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.OVERSIZED_HOODIE.fitNote,
     sizeChartSource: QIKINK_PRESETS.OVERSIZED_HOODIE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.OVERSIZED_HOODIE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 3999,
-    compareAtPriceInr: 4499,
+    priceInr: 1999,
+    compareAtPriceInr: 2499,
     colors: ["Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 28,
@@ -226,7 +230,7 @@ const DEFAULT_PRODUCTS = [
     fitNote: "Cut with a relaxed streetwear block and thick ribbed collar so the back architectural puff-ink print drapes cleanly.",
     sizeChartSource: QIKINK_PRESETS.OVERSIZED_TEE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.OVERSIZED_TEE.rows.filter((r) => ["S", "M", "L", "XL", "XXL"].includes(r.size)),
-    priceInr: 1899,
+    priceInr: 999,
     compareAtPriceInr: null,
     colors: ["Obsidian", "Ivory"],
     sizes: ["S", "M", "L", "XL", "XXL"],
@@ -249,8 +253,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.OVERSIZED_TEE.fitNote,
     sizeChartSource: QIKINK_PRESETS.OVERSIZED_TEE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.OVERSIZED_TEE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 1699,
-    compareAtPriceInr: 1999,
+    priceInr: 899,
+    compareAtPriceInr: 1199,
     colors: ["Stone", "Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 36,
@@ -272,7 +276,7 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.REGULAR_TEE.fitNote,
     sizeChartSource: QIKINK_PRESETS.REGULAR_TEE.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.REGULAR_TEE.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 1299,
+    priceInr: 699,
     compareAtPriceInr: null,
     colors: ["Ivory", "Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
@@ -295,7 +299,7 @@ const DEFAULT_PRODUCTS = [
     fitNote: QIKINK_PRESETS.UNISEX_SWEATSHIRT.fitNote,
     sizeChartSource: QIKINK_PRESETS.UNISEX_SWEATSHIRT.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.UNISEX_SWEATSHIRT.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 3299,
+    priceInr: 1599,
     compareAtPriceInr: null,
     colors: ["Charcoal", "Obsidian"],
     sizes: ["S", "M", "L", "XL"],
@@ -318,8 +322,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: "Tailored wide-leg cut with concealed interior drawcord. Waist and outseam dimensions align with Qikink unisex bottomwear sizing.",
     sizeChartSource: QIKINK_PRESETS.JOGGERS_PANTS.sourceLabel,
     sizeMeasurements: QIKINK_PRESETS.JOGGERS_PANTS.rows.filter((r) => ["S", "M", "L", "XL"].includes(r.size)),
-    priceInr: 3799,
-    compareAtPriceInr: 4299,
+    priceInr: 1799,
+    compareAtPriceInr: 2199,
     colors: ["Obsidian", "Charcoal"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 19,
@@ -343,8 +347,8 @@ const DEFAULT_PRODUCTS = [
       "Cut with structured layering room over tees or midweight sweatshirts. Exact laid-flat garment measurements are published once mill spec is attached.",
     sizeChartSource: "Supplier/manufacturer mill measurement sheet pending upload",
     sizeMeasurements: [],
-    priceInr: 5499,
-    compareAtPriceInr: null,
+    priceInr: 2499,
+    compareAtPriceInr: 2999,
     colors: ["Stone", "Obsidian"],
     sizes: ["S", "M", "L", "XL"],
     stockCount: 14,
@@ -366,8 +370,8 @@ const DEFAULT_PRODUCTS = [
     fitNote: "Heavy-gauge 5GG fisherman rib with natural elasticity and a slightly cropped boxy waist. Exact mill measurements pending upload.",
     sizeChartSource: "Supplier/manufacturer knitwear measurement sheet pending upload",
     sizeMeasurements: [],
-    priceInr: 4199,
-    compareAtPriceInr: 4699,
+    priceInr: 1999,
+    compareAtPriceInr: 2499,
     colors: ["Charcoal", "Stone"],
     sizes: ["S", "M", "L"],
     stockCount: 12,
@@ -526,6 +530,62 @@ function showToast(msg) {
   el.classList.remove("hidden");
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => el.classList.add("hidden"), 3800);
+}
+
+function isSafeHttpUrl(raw) {
+  return /^https?:\/\//i.test(String(raw || "").trim());
+}
+
+function buildUpiPaymentUri(config, amountInr, note = "THE VOID LABEL Order") {
+  const pa = String(config?.merchantUpiId || "").trim();
+  if (!pa) return "";
+  const pn = String(config?.merchantPayeeName || "NorthStar Devs").trim() || "NorthStar Devs";
+  const am = Math.max(1, Number(amountInr || 0)).toFixed(2);
+  const tn = String(note || "THE VOID LABEL").trim().slice(0, 50);
+  const params = new URLSearchParams({ pa, pn, am, cu: "INR", tn });
+  return `upi://pay?${params.toString()}`;
+}
+
+let qrLibPromise = null;
+async function renderUpiQrIntoElement(container, upiUri) {
+  if (!container || !upiUri) return;
+  try {
+    if (!qrLibPromise) {
+      qrLibPromise = import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm");
+    }
+    const mod = await qrLibPromise;
+    const QRCode = mod.default || mod;
+    if (!QRCode?.toDataURL) return;
+    const dataUrl = await QRCode.toDataURL(upiUri, {
+      width: 196,
+      margin: 1,
+      color: { dark: "#111111", light: "#FBF9F4" }
+    });
+    if (document.body.contains(container)) {
+      container.innerHTML = `<img src="${dataUrl}" alt="Scan UPI QR to pay" style="width:168px; height:168px; display:block; border:1px solid var(--void-border);" />`;
+      container.classList.remove("hidden");
+    }
+  } catch {
+    // Graceful fallback: UPI ID, Copy button, and upi:// app button remain usable even if QR module is blocked
+  }
+}
+
+function syncCheckoutFormState() {
+  const map = {
+    "chk-name": "fullName",
+    "chk-email": "email",
+    "chk-phone": "phone",
+    "chk-street": "streetAddress",
+    "chk-city": "city",
+    "chk-state": "stateName",
+    "chk-pin": "pinCode",
+    "chk-notes": "deliveryInstructions",
+    "chk-pay-ref": "paymentReference"
+  };
+  Object.entries(map).forEach(([id, key]) => {
+    const el = $(id);
+    if (el) state.checkoutForm[key] = el.value;
+  });
 }
 
 // ============================================================================
@@ -707,8 +767,8 @@ function computeCartTotals() {
   const subtotal = state.cartItems.reduce((s, i) => s + Number(i.unitPriceInr || 0) * Number(i.quantity || 1), 0);
   const discount = state.promoCode.toUpperCase() === "VOID10" ? Math.round(subtotal * 0.1) : 0;
   const afterDiscount = Math.max(0, subtotal - discount);
-  const threshold = Number(state.config.freeShippingThresholdInr ?? 2999);
-  const fee = Number(state.config.shippingFeeInr ?? 149);
+  const threshold = Number(state.config.freeShippingThresholdInr ?? 0);
+  const fee = Number(state.config.shippingFeeInr ?? 0);
   const shipping = afterDiscount === 0 || afterDiscount >= threshold ? 0 : fee;
   const tax = Math.round((afterDiscount * Number(state.config.taxRatePercent ?? 12)) / 100);
   const total = afterDiscount + shipping + tax;
@@ -870,6 +930,12 @@ async function ensureUserProfileAndStreams(user) {
 // CART & WISHLIST MUTATIONS (GUEST OR SIGNED-IN)
 // ============================================================================
 async function addToCart(product, size, color, qty = 1) {
+  const availableStock = Number(product.stockCount ?? 0);
+  if (availableStock <= 0) {
+    showToast("This piece is currently sold out");
+    return false;
+  }
+
   const safeSize = size || product.sizes?.[0] || "M";
   const safeColor = color || primaryStudioColor(product) || product.colors?.[0] || "Obsidian";
   const sku = `${product.qikinkSkuPrefix || "TVL"}-${safeSize}-${safeColor.slice(0, 3).toUpperCase()}`;
@@ -903,7 +969,7 @@ async function addToCart(product, size, color, qty = 1) {
     state.cartItems = items;
     updateHeaderCounts();
     showToast(`Added ${product.name} (${safeSize}) to bag`);
-    return;
+    return true;
   }
 
   const uid = state.user.uid;
@@ -932,6 +998,7 @@ async function addToCart(product, size, color, qty = 1) {
     await setDoc(ref, payload);
   }
   showToast(`Added ${product.name} (${safeSize}) to bag`);
+  return true;
 }
 
 async function updateCartQty(itemId, delta) {
@@ -1067,6 +1134,16 @@ function renderProductCardHtml(product) {
   const media = resolveProductMedia(product, primaryCol);
   const firstUrl = media.gallery[0]?.url || "";
   const isWish = state.wishlist.some((w) => w.productId === product.id);
+  const stock = Number(product.stockCount ?? 0);
+  const inStock = stock > 0;
+  const stockBadge = !inStock
+    ? `<span class="mono" style="position:absolute; top:10px; left:10px; background:#8B2E2E; color:#F5F0E6; padding:3px 8px; font-size:9px; letter-spacing:0.08em;">SOLD OUT</span>`
+    : stock <= 5
+    ? `<span class="mono" style="position:absolute; top:10px; left:10px; background:rgba(17,17,17,0.85); color:#F5F0E6; padding:3px 8px; font-size:9px; letter-spacing:0.08em;">ONLY ${stock} LEFT</span>`
+    : product.newArrival
+    ? `<span class="mono" style="position:absolute; top:10px; left:10px; background:rgba(17,17,17,0.82); color:#F5F0E6; padding:3px 8px; font-size:9px; letter-spacing:0.08em;">NEW DROP</span>`
+    : "";
+
   const compare =
     product.compareAtPriceInr && Number(product.compareAtPriceInr) > Number(product.priceInr)
       ? `<span class="muted" style="text-decoration:line-through; margin-left:6px; font-weight:400;">${formatInr(
@@ -1083,6 +1160,7 @@ function renderProductCardHtml(product) {
           ? `<img src="${escapeHtml(firstUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" />`
           : `<div class="img-placeholder"><div class="mono">${escapeHtml(product.category)}</div><div class="mono muted" style="margin-top:4px;">STUDIO PHOTO PENDING</div></div>`
       }
+      ${stockBadge}
     </div>
     <div class="product-body">
       <div class="mono muted">${escapeHtml(product.category)} · ${escapeHtml(resolveSizeGuide(product).fitType)}</div>
@@ -1093,9 +1171,9 @@ function renderProductCardHtml(product) {
       </div>
     </div>
     <div class="product-actions">
-      <button class="btn btn-primary btn-sm" style="flex:1;" data-quick-add="${escapeHtml(product.id)}" data-size="${escapeHtml(
+      <button class="btn btn-primary btn-sm" style="flex:1;" ${inStock ? "" : "disabled"} data-quick-add="${escapeHtml(product.id)}" data-size="${escapeHtml(
     defaultSize
-  )}" data-color="${escapeHtml(primaryCol)}">ADD TO BAG (${escapeHtml(defaultSize)})</button>
+  )}" data-color="${escapeHtml(primaryCol)}">${inStock ? `ADD TO BAG (${escapeHtml(defaultSize)})` : "SOLD OUT"}</button>
       <button class="btn btn-sm" data-toggle-wish="${escapeHtml(product.id)}" title="Save to wishlist">${
     isWish ? "♥" : "♡"
   }</button>
@@ -1110,9 +1188,10 @@ function renderHome() {
   $("home-collections").innerHTML = activeCols
     .map((c) => {
       const count = activeProds.filter((p) => p.category.toLowerCase() === c.name.toLowerCase()).length;
+      const unit = count === 1 ? "PIECE" : "PIECES";
       return `
       <button class="collection-card" data-open-col="${escapeHtml(c.name)}">
-        <div class="mono muted">${count} PIECES</div>
+        <div class="mono muted">${count} ${unit}</div>
         <h3 style="margin:6px 0 4px;">${escapeHtml(c.name)}</h3>
         <div class="muted" style="font-size:12px;">${escapeHtml(c.description || "")}</div>
       </button>`;
@@ -1157,7 +1236,7 @@ function renderShop() {
   else if (state.shopFilters.sort === "POPULARITY") list.sort((a, b) => Number(b.popularityScore || 0) - Number(a.popularityScore || 0));
   else list.sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
 
-  $("shop-count-label").textContent = `${list.length} PIECES`;
+  $("shop-count-label").textContent = `${list.length} ${list.length === 1 ? "PIECE" : "PIECES"}`;
   $("shop-products-grid").innerHTML =
     list.length === 0
       ? `<div class="panel" style="grid-column:1/-1;"><p class="muted">No products match your filters.</p></div>`
@@ -1170,9 +1249,10 @@ function renderCollections() {
   $("collections-directory-list").innerHTML = activeCols
     .map((c) => {
       const count = activeProds.filter((p) => p.category.toLowerCase() === c.name.toLowerCase()).length;
+      const unit = count === 1 ? "PIECE" : "PIECES";
       return `
       <button class="collection-card" data-open-col="${escapeHtml(c.name)}">
-        <div class="mono muted">${count} AVAILABLE PIECES</div>
+        <div class="mono muted">${count} AVAILABLE ${unit}</div>
         <h3 style="margin:6px 0 4px;">${escapeHtml(c.name)}</h3>
         <div class="muted">${escapeHtml(c.description || "")}</div>
         <div class="mono" style="margin-top:10px;">EXPLORE →</div>
@@ -1185,11 +1265,13 @@ function renderAbout() {
   const cfg = state.config;
   $("about-story-headline").textContent = cfg.storyHeadline || DEFAULT_CONFIG.storyHeadline;
   $("about-story-body").textContent = cfg.storyBody || DEFAULT_CONFIG.storyBody;
+  const shippingSummary =
+    Number(cfg.shippingFeeInr || 0) <= 0
+      ? "Free pan-India shipping on all orders"
+      : `Complimentary shipping above ${formatInr(cfg.freeShippingThresholdInr)}; flat ${formatInr(cfg.shippingFeeInr)} otherwise`;
   $("about-disclosures").innerHTML = `
     Support contact: <strong>${escapeHtml(cfg.supportEmailPlaceholder)}</strong><br />
-    Shipping &amp; GST: Complimentary shipping above ${formatInr(cfg.freeShippingThresholdInr)}; flat ${formatInr(
-    cfg.shippingFeeInr
-  )} otherwise; ${Number(cfg.taxRatePercent)}% GST.<br />
+    Shipping &amp; GST: ${shippingSummary}; ${Number(cfg.taxRatePercent)}% GST.<br />
     Fulfilment: Real-time tracking published in My Orders as garments move from production to courier dispatch.
   `;
 }
@@ -1265,14 +1347,23 @@ function renderProductDetail() {
       <div>
         <div class="mono muted">${escapeHtml(product.category)} · ${escapeHtml(guide.fitType)}</div>
         <h2 style="font-size:30px; margin:6px 0;">${escapeHtml(product.name)}</h2>
-        <div style="font-size:22px; font-weight:700; margin-bottom:14px;">
-          ${formatInr(product.priceInr)}
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+          <span style="font-size:22px; font-weight:700;">
+            ${formatInr(product.priceInr)}
+            ${
+              product.compareAtPriceInr && Number(product.compareAtPriceInr) > Number(product.priceInr)
+                ? `<span class="muted" style="text-decoration:line-through; font-size:15px; margin-left:8px; font-weight:400;">${formatInr(
+                    product.compareAtPriceInr
+                  )}</span>`
+                : ""
+            }
+          </span>
           ${
-            product.compareAtPriceInr && Number(product.compareAtPriceInr) > Number(product.priceInr)
-              ? `<span class="muted" style="text-decoration:line-through; font-size:15px; margin-left:8px; font-weight:400;">${formatInr(
-                  product.compareAtPriceInr
-                )}</span>`
-              : ""
+            Number(product.stockCount ?? 0) <= 0
+              ? `<span class="mono" style="color:#8B2E2E; font-weight:700;">SOLD OUT</span>`
+              : Number(product.stockCount) <= 5
+              ? `<span class="mono" style="color:#8B2E2E;">ONLY ${Number(product.stockCount)} LEFT</span>`
+              : `<span class="mono muted">IN STOCK</span>`
           }
         </div>
         <p style="margin:0 0 18px;">${escapeHtml(product.description)}</p>
@@ -1307,8 +1398,12 @@ function renderProductDetail() {
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px;">
-          <button class="btn btn-primary" style="flex:1; min-width:180px;" id="btn-pdp-add">ADD TO BAG</button>
-          <button class="btn" style="flex:1; min-width:160px;" id="btn-pdp-buy">BUY NOW</button>
+          <button class="btn btn-primary" style="flex:1; min-width:180px;" id="btn-pdp-add" ${
+            Number(product.stockCount ?? 0) <= 0 ? "disabled" : ""
+          }>${Number(product.stockCount ?? 0) <= 0 ? "SOLD OUT" : "ADD TO BAG"}</button>
+          <button class="btn" style="flex:1; min-width:160px;" id="btn-pdp-buy" ${
+            Number(product.stockCount ?? 0) <= 0 ? "disabled" : ""
+          }>BUY NOW</button>
           <button class="btn" id="btn-pdp-wish">${isWish ? "♥ SAVED" : "♡ WISHLIST"}</button>
         </div>
 
@@ -1480,7 +1575,11 @@ function renderCheckout() {
         <h3 style="margin:22px 0 10px;">PAYMENT METHOD</h3>
         <div class="chip-row" style="margin-bottom:12px;">
           <button type="button" class="chip ${f.paymentMethod === "UPI" ? "active" : ""}" data-pay-method="UPI">UPI</button>
-          <button type="button" class="chip ${f.paymentMethod === "CARD" ? "active" : ""}" data-pay-method="CARD">CARD</button>
+          ${
+            state.config.cardCheckoutEnabled !== false
+              ? `<button type="button" class="chip ${f.paymentMethod === "CARD" ? "active" : ""}" data-pay-method="CARD">CREDIT / DEBIT CARD</button>`
+              : ""
+          }
           ${
             state.config.codEnabled
               ? `<button type="button" class="chip ${f.paymentMethod === "COD" ? "active" : ""}" data-pay-method="COD">CASH ON DELIVERY</button>`
@@ -1489,23 +1588,73 @@ function renderCheckout() {
         </div>
         ${
           f.paymentMethod === "UPI"
-            ? `<div style="margin-bottom:12px;">
-                 <label class="field-label">UPI APP</label>
-                 <div class="chip-row">
-                   ${["GPAY", "PHONEPE", "PAYTM"]
-                     .map((u) => `<button type="button" class="chip ${f.upiApp === u ? "active" : ""}" data-upi-app="${u}">${u}</button>`)
-                     .join("")}
-                 </div>
-               </div>`
+            ? (() => {
+                const upiId = String(state.config.merchantUpiId || "").trim();
+                const payeeName = String(state.config.merchantPayeeName || "NorthStar Devs").trim() || "NorthStar Devs";
+                const upiUri = buildUpiPaymentUri(state.config, totals.total, "THE VOID LABEL");
+                return `<div style="margin-bottom:14px;">
+                  <label class="field-label">PREFERRED UPI APP</label>
+                  <div class="chip-row" style="margin-bottom:12px;">
+                    ${["GPAY", "PHONEPE", "PAYTM", "FAMAPP"]
+                      .map((u) => `<button type="button" class="chip ${f.upiApp === u ? "active" : ""}" data-upi-app="${u}">${u === "FAMAPP" ? "FAMAPP" : u}</button>`)
+                      .join("")}
+                  </div>
+                  ${
+                    upiId
+                      ? `<div style="border:1px solid var(--void-black); background:var(--void-ivory); padding:14px;">
+                           <div class="mono" style="font-weight:700;">PAY VIA UPI · ${escapeHtml(payeeName.toUpperCase())}</div>
+                           <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin-top:10px;">
+                             <div id="chk-upi-qr-wrap" class="hidden"></div>
+                             <div style="flex:1; min-width:210px;">
+                               <div class="mono muted" style="font-size:10px;">UPI ID</div>
+                               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:4px 0 10px;">
+                                 <strong id="chk-upi-id-text" class="mono">${escapeHtml(upiId)}</strong>
+                                 <button type="button" class="btn btn-sm" id="btn-copy-upi-id">COPY UPI ID</button>
+                               </div>
+                               <div class="mono muted" style="font-size:10px;">AMOUNT TO PAY</div>
+                               <div style="font-size:18px; font-weight:700; margin-bottom:10px;">${formatInr(totals.total)}</div>
+                               <a href="${escapeHtml(upiUri)}" class="btn btn-primary btn-sm" style="text-decoration:none;">OPEN UPI APP TO PAY</a>
+                               <div class="muted" style="font-size:11px; margin-top:8px;">After paying in FamApp / GPay / PhonePe / Paytm, enter your 12-digit UTR below and place the order.</div>
+                             </div>
+                           </div>
+                         </div>`
+                      : `<div class="muted" style="border:1px solid var(--void-border); padding:12px; font-size:12px;">
+                           Direct UPI ID (e.g. FamApp @fam) is not configured yet in Admin Store Settings. Placing your order saves it as Pending Verification.
+                         </div>`
+                  }
+                </div>`;
+              })()
+            : ""
+        }
+        ${
+          f.paymentMethod === "CARD"
+            ? (() => {
+                const cardUrl = String(state.config.cardPaymentLinkUrl || "").trim();
+                return isSafeHttpUrl(cardUrl)
+                  ? `<div style="border:1px solid var(--void-black); background:var(--void-ivory); padding:14px; margin-bottom:14px;">
+                       <div class="mono" style="font-weight:700;">HOSTED CREDIT / DEBIT CARD CHECKOUT</div>
+                       <p class="muted" style="font-size:12px; margin:6px 0 10px;">Visa, Mastercard, and RuPay cards are processed securely on our hosted payment page for <strong>${formatInr(
+                         totals.total
+                       )}</strong>. Paste your payment reference below after paying.</p>
+                       <a href="${escapeHtml(cardUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">OPEN CARD CHECKOUT (${formatInr(
+                      totals.total
+                    )}) →</a>
+                     </div>`
+                  : `<div class="muted" style="border:1px solid var(--void-border); padding:12px; margin-bottom:14px; font-size:12px;">
+                       Visa · Mastercard · RuPay hosted checkout link (Razorpay / Cashfree) is not yet linked in Store Settings. Placing now reserves your order as Pending Verification so our team can share a secure card link.
+                     </div>`;
+              })()
             : ""
         }
         ${
           f.paymentMethod !== "COD"
             ? `<div>
-                 <label class="field-label">PAYMENT / UTR REFERENCE (OPTIONAL)</label>
-                 <input type="text" id="chk-pay-ref" placeholder="Leave blank for pending verification" value="${escapeHtml(
-                   f.paymentReference
-                 )}" />
+                 <label class="field-label">${
+                   f.paymentMethod === "UPI" ? "12-DIGIT UTR / UPI TRANSACTION ID (OPTIONAL)" : "PAYMENT REFERENCE / RECEIPT ID (OPTIONAL)"
+                 }</label>
+                 <input type="text" id="chk-pay-ref" placeholder="${
+                   f.paymentMethod === "UPI" ? "e.g. 432198765432 after paying via UPI" : "Enter payment receipt ID if already paid"
+                 }" value="${escapeHtml(f.paymentReference)}" />
                </div>`
             : `<p class="muted">Cash on Delivery selected — payment will be collected upon delivery.</p>`
         }
@@ -1536,6 +1685,12 @@ function renderCheckout() {
       </div>
     </div>
   `;
+
+  if (f.paymentMethod === "UPI" && state.config.merchantUpiId) {
+    const qrEl = $("chk-upi-qr-wrap");
+    const upiUri = buildUpiPaymentUri(state.config, totals.total, "THE VOID LABEL");
+    renderUpiQrIntoElement(qrEl, upiUri);
+  }
 }
 
 function renderAccount() {
@@ -1817,6 +1972,7 @@ async function submitCheckoutOrder(e) {
 
     saveGuestPromo("");
     state.promoCode = "";
+    state.checkoutForm.paymentReference = "";
     state.selectedOrderId = orderId;
     showToast(`Order ${orderNumber} placed!`);
     navigate("order-detail", { orderId });
@@ -1989,8 +2145,8 @@ function wireEvents() {
     if (e.target.id === "btn-pdp-buy") {
       const p = state.products.find((x) => x.id === state.selectedProductId);
       if (p) {
-        await addToCart(p, state.selectedSize, state.selectedColor, 1);
-        navigate("checkout");
+        const added = await addToCart(p, state.selectedSize, state.selectedColor, 1);
+        if (added) navigate("checkout");
       }
       return;
     }
@@ -2035,6 +2191,7 @@ function wireEvents() {
 
     const payMethod = e.target.closest("[data-pay-method]");
     if (payMethod) {
+      syncCheckoutFormState();
       state.checkoutForm.paymentMethod = payMethod.dataset.payMethod;
       renderCheckout();
       return;
@@ -2042,8 +2199,18 @@ function wireEvents() {
 
     const upiBtn = e.target.closest("[data-upi-app]");
     if (upiBtn) {
+      syncCheckoutFormState();
       state.checkoutForm.upiApp = upiBtn.dataset.upiApp;
       renderCheckout();
+      return;
+    }
+
+    if (e.target.id === "btn-copy-upi-id") {
+      const upiId = String(state.config.merchantUpiId || "").trim();
+      if (upiId && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(upiId);
+        showToast(`Copied UPI ID: ${upiId}`);
+      }
       return;
     }
 

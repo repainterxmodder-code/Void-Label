@@ -68,6 +68,7 @@ data class CheckoutInputState(
     val promoError: String? = null,
     val selectedPaymentMethod: PaymentMethod = PaymentMethod.UPI,
     val selectedUpiApp: UpiApp = UpiApp.GPAY,
+    val paymentReference: String = "",
     val validationError: String? = null,
     val draftIdempotencyKey: String = UUID.randomUUID().toString()
 )
@@ -418,7 +419,11 @@ class VoidLabelStoreViewModel(
             method = form.selectedPaymentMethod,
             upiApp = if (form.selectedPaymentMethod == PaymentMethod.UPI) form.selectedUpiApp else null,
             codEnabledByAdmin = snapshot.config.codEnabled,
-            orderNumber = orderNumber
+            orderNumber = orderNumber,
+            merchantUpiId = snapshot.config.merchantUpiId,
+            merchantPayeeName = snapshot.config.merchantPayeeName,
+            cardPaymentLinkUrl = snapshot.config.cardPaymentLinkUrl,
+            userPaymentReference = form.paymentReference
         )
 
         val (paymentStatus, paymentRef, noticeMsg) = when (paymentResult) {
@@ -495,6 +500,7 @@ class VoidLabelStoreViewModel(
                         promoInput = "",
                         appliedPromoCode = null,
                         promoError = null,
+                        paymentReference = "",
                         validationError = null,
                         draftIdempotencyKey = UUID.randomUUID().toString()
                     )
