@@ -483,7 +483,8 @@ const state = {
     deliveryInstructions: "",
     paymentMethod: "UPI",
     upiApp: "GPAY",
-    paymentReference: ""
+    paymentReference: "",
+    paymentConfirmed: false
   },
   isSubmittingOrder: false,
   checkoutError: "",
@@ -570,8 +571,8 @@ function buildUpiPaymentUri(config, amountInr, note = "THE VOID LABEL Order") {
   const pn = String(config?.merchantPayeeName || "NorthStar Devs").trim() || "NorthStar Devs";
   const am = Math.max(1, Number(amountInr || 0)).toFixed(2);
   const tn = String(note || "THE VOID LABEL").trim().slice(0, 50);
-  const params = new URLSearchParams({ pa, pn, am, cu: "INR", tn });
-  return `upi://pay?${params.toString()}`;
+  const enc = (v) => encodeURIComponent(String(v)).replace(/%20/g, "%20");
+  return `upi://pay?pa=${enc(pa)}&pn=${enc(pn)}&am=${enc(am)}&cu=INR&tn=${enc(tn)}`;
 }
 
 let qrLibPromise = null;
@@ -614,6 +615,8 @@ function syncCheckoutFormState() {
     const el = $(id);
     if (el) state.checkoutForm[key] = el.value;
   });
+  const confirmEl = $("chk-pay-confirm");
+  if (confirmEl) state.checkoutForm.paymentConfirmed = Boolean(confirmEl.checked);
 }
 
 // ============================================================================
@@ -1605,7 +1608,7 @@ function renderCheckout() {
 
   $("checkout-content").innerHTML = `
     <div class="grid-checkout">
-      <form id="checkout-form" class="panel">
+      <form id="checkout-form" class="panel" novalidate>
         <h3 style="margin-bottom:14px;">DELIVERY DETAILS</h3>
         ${savedAddressesHtml}
         <div class="grid-2">
@@ -1716,9 +1719,17 @@ function renderCheckout() {
                       ? "12-DIGIT UTR / UPI TRANSACTION ID * (REQUIRED AFTER PAYING)"
                       : "PAYMENT RECEIPT / TRANSACTION ID * (REQUIRED AFTER PAYING)"
                   }</label>
-                  <input type="text" id="chk-pay-ref" required minlength="${f.paymentMethod === "UPI" ? "8" : "6"}" maxlength="64" placeholder="${
+                  <input type="text" id="chk-pay-ref" required minlength="${f.paymentMethod === "UPI" ? "10" : "6"}" maxlength="64" placeholder="${
                   f.paymentMethod === "UPI" ? "e.g. 432198765432 (after paying via UPI)" : "e.g. pay_... (after paying on card page)"
                 }" value="${escapeHtml(f.paymentReference)}" />
+                  <label style="display:flex; gap:10px; align-items:flex-start; margin-top:12px; padding:10px 12px; border:1px solid var(--void-border); background:var(--void-ivory); cursor:pointer; font-size:12px;">
+                    <input type="checkbox" id="chk-pay-confirm" ${f.paymentConfirmed ? "checked" : ""} style="width:auto; min-height:auto; margin-top:3px;" />
+                    <span>I have completed the ${
+                      f.paymentMethod === "UPI" ? "UPI payment" : "card payment"
+                    } and entered my genuine ${
+                  f.paymentMethod === "UPI" ? "UTR / Transaction ID" : "Payment Receipt ID"
+                } above.</span>
+                  </label>
                 </div>`;
               })()
         }
@@ -1992,8 +2003,13 @@ async function submitCheckoutOrder(e) {
       return;
     }
     payRef = rawPayRef.replace(/\s+/g, "");
-    if (!/^[A-Za-z0-9]{8,35}$/.test(payRef)) {
-      showChkErr("Complete UPI payment first and enter your valid 12-digit UTR / Transaction ID (minimum 8 characters, no spaces).");
+    const looksLikeDummy = /^([a-z0-9])\1+$/i.test(payRef) || /^(01234567|12345678|1234567890|98765432)/.test(payRef);
+    if (!/^[A-Za-z0-9]{10,35}$/.test(payRef) || looksLikeDummy) {
+      showChkErr("Complete UPI payment first and enter your genuine 12-digit UTR / Transaction ID from your UPI app.");
+      return;
+    }
+    if (!state.checkoutForm.paymentConfirmed) {
+      showChkErr("Please tick the confirmation box confirming you completed the UPI payment.");
       return;
     }
   } else if (payMethod === "CARD") {
@@ -2005,8 +2021,17 @@ async function submitCheckoutOrder(e) {
       showChkErr("Complete card payment on the hosted checkout link first and enter your Payment / Receipt ID.");
       return;
     }
-  } else if (payMethod === "COD" && !state.config.codEnabled) {
-    showChkErr("Cash on Delivery is disabled.");
+    if (!state.checkoutForm.paymentConfirmed) {
+      showChkErr("Please tick the confirmation box confirming you completed the card payment.");
+      return;
+    }
+  } else if (payMethod === "COD") {
+    if (!state.config.codEnabled) {
+      showChkErr("Cash on Delivery is disabled.");
+      return;
+    }
+  } else {
+    showChkErr("Please select a valid payment method.");
     return;
   }
 
@@ -2096,6 +2121,7 @@ async function submitCheckoutOrder(e) {
     saveGuestPromo("");
     state.promoCode = "";
     state.checkoutForm.paymentReference = "";
+    state.checkoutForm.paymentConfirmed = false;
     state.selectedOrderId = orderId;
     showToast(`Order ${orderNumber} placed!`);
     navigate("order-detail", { orderId });
@@ -2317,6 +2343,7 @@ function wireEvents() {
       syncCheckoutFormState();
       state.checkoutError = "";
       state.checkoutForm.paymentMethod = payMethod.dataset.payMethod;
+      state.checkoutForm.paymentConfirmed = false;
       renderCheckout();
       return;
     }

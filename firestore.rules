@@ -347,6 +347,15 @@ service cloud.firestore {
                        (!('trackingNumber' in incoming()) || incoming().trackingNumber == '') &&
                        (!('paymentVerifiedAt' in incoming()) || incoming().paymentVerifiedAt == null) &&
                        (!('deliveredAt' in incoming()) || incoming().deliveredAt == null) &&
+                       (
+                         incoming().paymentMethod == 'COD' ||
+                         (
+                           'paymentReference' in incoming() &&
+                           incoming().paymentReference is string &&
+                           incoming().paymentReference.matches('^[A-Za-z0-9_\\-]{6,64}$') &&
+                           (incoming().paymentMethod != 'UPI' || incoming().paymentReference.size() >= 10)
+                         )
+                       ) &&
                        isValidOrder(incoming());
       allow update: if isSignedIn() && isValidId(orderId) &&
                        isValidOrder(incoming()) &&

@@ -213,6 +213,7 @@ test("Orders prevent fake PAID, fake deliveredAt/trackingNumber, cross-user read
     paymentMethod: "UPI",
     upiApp: "GPAY",
     paymentStatus: "PENDING_VERIFICATION",
+    paymentReference: "432198765432",
     fulfillmentStatus: "ORDER_CONFIRMED",
     qikinkSyncStatus: "NOT_SUBMITTED",
     courierName: "",
@@ -247,6 +248,24 @@ test("Orders prevent fake PAID, fake deliveredAt/trackingNumber, cross-user read
       ...baseOrder,
       trackingNumber: "BLUEDART-999",
       idempotencyKey: "idem_fake_trk",
+    })
+  );
+
+  // Client cannot create UPI or CARD order without a valid paymentReference / UTR
+  await assertFails(
+    aliceDb.collection("orders").doc("order_unpaid_upi").set({
+      ...baseOrder,
+      paymentReference: "",
+      idempotencyKey: "idem_unpaid_upi",
+    })
+  );
+  await assertFails(
+    aliceDb.collection("orders").doc("order_unpaid_card").set({
+      ...baseOrder,
+      paymentMethod: "CARD",
+      upiApp: "",
+      paymentReference: "",
+      idempotencyKey: "idem_unpaid_card",
     })
   );
 
@@ -346,6 +365,7 @@ test("Designated Owner setup, RBAC isolation, customer listing, order delivery t
       paymentMethod: "UPI",
       upiApp: "GPAY",
       paymentStatus: "PENDING_VERIFICATION",
+      paymentReference: "432198765432",
       fulfillmentStatus: "ORDER_CONFIRMED",
       qikinkSyncStatus: "NOT_SUBMITTED",
       courierName: "",

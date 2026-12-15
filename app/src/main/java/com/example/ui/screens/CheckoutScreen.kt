@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -441,7 +442,13 @@ private fun CheckoutFormSection(
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .clickable(role = Role.RadioButton) {
-                            onUpdateForm { it.copy(selectedPaymentMethod = method, validationError = null) }
+                            onUpdateForm {
+                                it.copy(
+                                    selectedPaymentMethod = method,
+                                    hasConfirmedPayment = false,
+                                    validationError = null
+                                )
+                            }
                         }
                         .testTag("payment_method_${method.name}")
                 ) {
@@ -611,6 +618,42 @@ private fun CheckoutFormSection(
                     leadingIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
                     testTag = "checkout_payment_ref_input"
                 )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onUpdateForm {
+                                it.copy(
+                                    hasConfirmedPayment = !it.hasConfirmedPayment,
+                                    validationError = null
+                                )
+                            }
+                        }
+                        .testTag("checkout_payment_confirm_checkbox")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Checkbox(
+                            checked = checkoutInput.hasConfirmedPayment,
+                            onCheckedChange = { checked ->
+                                onUpdateForm { it.copy(hasConfirmedPayment = checked, validationError = null) }
+                            }
+                        )
+                        Text(
+                            text = if (checkoutInput.selectedPaymentMethod == PaymentMethod.UPI) {
+                                "I have completed the UPI payment and entered my genuine UTR / Transaction ID above."
+                            } else {
+                                "I have completed the card payment and entered my genuine Payment Receipt ID above."
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
             }
 
             // Honest Provider Verification Notice / Unconfigured Gateway Alert

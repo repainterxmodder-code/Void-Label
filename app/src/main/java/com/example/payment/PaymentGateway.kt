@@ -91,9 +91,13 @@ class PaymentGateway {
                     )
                 }
                 val cleanRef = customRef.replace(Regex("\\s+"), "")
-                if (!Regex("^[A-Za-z0-9]{8,35}$").matches(cleanRef)) {
+                val looksLikeDummy = Regex("^([a-zA-Z0-9])\\1+$").matches(cleanRef) ||
+                    cleanRef.startsWith("01234567") ||
+                    cleanRef.startsWith("12345678") ||
+                    cleanRef.startsWith("98765432")
+                if (!Regex("^[A-Za-z0-9]{10,35}$").matches(cleanRef) || looksLikeDummy) {
                     return PaymentInitiationResult.Failed(
-                        "Complete UPI payment first and enter your valid 12-digit UTR / Transaction ID (minimum 8 characters, no spaces)."
+                        "Complete UPI payment first and enter your genuine 12-digit UTR / Transaction ID from your UPI app."
                     )
                 }
                 val appLabel = upiApp?.displayName ?: "UPI"

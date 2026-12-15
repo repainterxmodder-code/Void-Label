@@ -69,6 +69,7 @@ data class CheckoutInputState(
     val selectedPaymentMethod: PaymentMethod = PaymentMethod.UPI,
     val selectedUpiApp: UpiApp = UpiApp.GPAY,
     val paymentReference: String = "",
+    val hasConfirmedPayment: Boolean = false,
     val validationError: String? = null,
     val draftIdempotencyKey: String = UUID.randomUUID().toString()
 )
@@ -426,6 +427,16 @@ class VoidLabelStoreViewModel(
             userPaymentReference = form.paymentReference
         )
 
+        if (form.selectedPaymentMethod != PaymentMethod.COD &&
+            paymentResult is PaymentInitiationResult.AwaitingProviderVerification &&
+            !form.hasConfirmedPayment
+        ) {
+            _checkoutInput.update {
+                it.copy(validationError = "Please tick the confirmation box confirming you completed the payment.")
+            }
+            return
+        }
+
         val (paymentStatus, paymentRef, noticeMsg) = when (paymentResult) {
             is PaymentInitiationResult.CodConfirmedPendingCollection -> Triple(
                 PaymentStatus.COD_PENDING,
@@ -501,6 +512,7 @@ class VoidLabelStoreViewModel(
                         appliedPromoCode = null,
                         promoError = null,
                         paymentReference = "",
+                        hasConfirmedPayment = false,
                         validationError = null,
                         draftIdempotencyKey = UUID.randomUUID().toString()
                     )
