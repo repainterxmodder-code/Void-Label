@@ -1,0 +1,16 @@
+{
+  "name": "void-label-qikink-relay",
+  "version": "1.0.0",
+  "description": "Secure Node.js relay connecting THE VOID LABEL Admin Console to the Qikink Print-on-Demand API",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

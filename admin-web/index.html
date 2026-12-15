@@ -204,6 +204,33 @@
             <div class="mono muted">QIKINK PRINT-ON-DEMAND &amp; COURIER TRACKING</div>
             <h2>FULFILMENT QUEUE</h2>
           </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-export-qikink-csv" class="btn">EXPORT QIKINK CSV</button>
+          </div>
+        </div>
+
+        <div class="panel" id="qikink-setup-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <div class="mono muted">PRINT-ON-DEMAND CONFIGURATION</div>
+              <h3>QIKINK SETUP &amp; SKU MAPPING</h3>
+            </div>
+            <span id="qikink-relay-status" class="badge badge-neutral">MANUAL JSON / CSV MODE</span>
+          </div>
+
+          <div id="qikink-sku-readiness" class="info-box" style="margin-top:0;"></div>
+
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--void-border);">
+            <label class="field-label" for="qikink-relay-url">OPTIONAL: QIKINK API RELAY URL (CLOUD RUN / SERVER — KEEPS CLIENT SECRET OFF BROWSER)</label>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <input type="text" id="qikink-relay-url" placeholder="https://void-qikink-relay-xxxx.a.run.app (leave blank to use Copy JSON / Export CSV)" style="flex:1; min-width:240px;" />
+              <button type="button" id="btn-save-qikink-relay" class="btn">SAVE URL</button>
+              <button type="button" id="btn-test-qikink-relay" class="btn btn-primary">TEST CONNECTION</button>
+            </div>
+            <div id="qikink-relay-msg" class="muted" style="font-size:12px; margin-top:6px;">
+              Never put your Qikink Client Secret in public frontend settings. You can copy Qikink-formatted order JSON or export CSV below right away, or deploy <code>qikink-relay/</code> for 1-click API dispatch.
+            </div>
+          </div>
         </div>
 
         <div class="chip-row" id="fulfilment-filter-chips">
@@ -799,6 +826,6 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./app.js?v=20261215-1"></script>
+  <script type="module" src="./app.js?v=20261215-2"></script>
 </body>
 </html>

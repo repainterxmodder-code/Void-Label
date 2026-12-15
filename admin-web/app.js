@@ -480,6 +480,7 @@ const state = {
   editingImageUrls: [],
   editingColorImages: {},
   slugManuallyEdited: false,
+  qikinkRelayUrl: localStorage.getItem("void_qikink_relay_url") || "",
   toastTimer: null
 };
 
@@ -1206,7 +1207,104 @@ function renderOrdersTab() {
     .join("");
 }
 
+function isOrderPaymentEligibleForPod(order) {
+  return order.paymentStatus === "PAID" || order.paymentStatus === "COD_PENDING";
+}
+
+function buildQikinkApiPayload(order) {
+  const rawOrderNum = String(order.orderNumber || order.id || "").replace(/[^A-Za-z0-9_-]/g, "");
+  const orderNumber = (rawOrderNum || `TVL${Date.now()}`).slice(0, 15);
+  const fullName = String(order.customerName || "Customer").trim();
+  const parts = fullName.split(/\s+/);
+  const firstName = parts[0] || "Customer";
+  const lastName = parts.slice(1).join(" ") || "-";
+  const digits = String(order.customerPhone || "").replace(/\D/g, "");
+  const phone10 = digits.length >= 10 ? digits.slice(-10) : digits;
+
+  return {
+    order_number: orderNumber,
+    qikink_shipping: "1",
+    gateway: order.paymentMethod === "COD" ? "COD" : "Prepaid",
+    total_order_value: String(Math.max(1, Math.round(Number(order.totalInr || 0)))),
+    line_items: (order.items || []).map((item) => ({
+      search_from_my_products: 1,
+      sku: String(item.qikinkSkuMapping || "").trim(),
+      quantity: String(Math.max(1, Math.trunc(Number(item.quantity || 1)))),
+      price: String(Math.max(1, Math.round(Number(item.unitPriceInr || 0))))
+    })),
+    shipping_address: {
+      first_name: firstName,
+      last_name: lastName,
+      address1: String(order.streetAddress || "").trim(),
+      address2: String(order.deliveryInstructions || "").trim(),
+      phone: phone10,
+      email: String(order.customerEmail || "").trim(),
+      city: String(order.city || "").trim(),
+      zip: String(order.pinCode || "").trim(),
+      province: String(order.stateName || "").trim(),
+      country_code: "IN"
+    }
+  };
+}
+
+function renderQikinkSetupPanel() {
+  const relayInput = $("qikink-relay-url");
+  if (relayInput && document.activeElement !== relayInput) {
+    relayInput.value = state.qikinkRelayUrl || "";
+  }
+  const relayBadge = $("qikink-relay-status");
+  if (relayBadge) {
+    if (state.qikinkRelayUrl) {
+      relayBadge.textContent = "RELAY URL CONFIGURED";
+      relayBadge.className = "badge badge-paid";
+    } else {
+      relayBadge.textContent = "MANUAL JSON / CSV MODE";
+      relayBadge.className = "badge badge-neutral";
+    }
+  }
+
+  const readinessEl = $("qikink-sku-readiness");
+  if (!readinessEl) return;
+
+  const activeProducts = state.products.filter((p) => p.active !== false);
+  const mappedProducts = activeProducts.filter((p) => String(p.qikinkSkuPrefix || "").trim().length > 0);
+  const unmappedProducts = activeProducts.filter((p) => !String(p.qikinkSkuPrefix || "").trim());
+  const readyOrders = state.orders.filter(
+    (o) => isOrderPaymentEligibleForPod(o) && o.qikinkSyncStatus === "NOT_SUBMITTED" && o.fulfillmentStatus !== "CANCELLED"
+  );
+
+  const missingHtml =
+    unmappedProducts.length > 0
+      ? `<div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+           <span class="mono" style="color:var(--void-amber);">MISSING QIKINK SKU:</span>
+           ${unmappedProducts
+             .slice(0, 8)
+             .map(
+               (p) =>
+                 `<button type="button" class="btn btn-sm" data-edit-prod="${escapeHtml(p.id)}">EDIT SKU: ${escapeHtml(
+                   p.name
+                 )}</button>`
+             )
+             .join("")}
+         </div>`
+      : `<div style="margin-top:6px; color:var(--void-green);" class="mono">ALL ACTIVE PRODUCTS HAVE QIKINK SKU PREFIXES ASSIGNED.</div>`;
+
+  readinessEl.innerHTML = `
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <div><strong>SKU MAPPING:</strong> ${mappedProducts.length} / ${activeProducts.length} active products have Qikink SKUs</div>
+      <div><strong>READY TO DISPATCH:</strong> ${readyOrders.length} verified order(s) awaiting Qikink</div>
+    </div>
+    <div class="muted" style="font-size:12px; margin-top:4px;">
+      Step 1: In <strong>my.qikink.com → Products</strong>, create each garment with your print artwork and copy its SKU prefix into Catalog → Edit Product.<br />
+      Step 2: Confirm customer payment on an order (or COD), then click <strong>COPY QIKINK JSON</strong>, <strong>EXPORT QIKINK CSV</strong>, or <strong>SEND TO QIKINK API</strong>.
+    </div>
+    ${missingHtml}
+  `;
+}
+
 function renderFulfilmentTab() {
+  renderQikinkSetupPanel();
+
   const f = state.filters.podFilter;
   const filtered = state.orders.filter((o) => {
     if (f === "AWAITING") return o.qikinkSyncStatus === "NOT_SUBMITTED" && o.fulfillmentStatus !== "CANCELLED";
@@ -1225,6 +1323,8 @@ function renderFulfilmentTab() {
     return;
   }
 
+  const hasRelay = /^https?:\/\//i.test(String(state.qikinkRelayUrl || "").trim());
+
   el.innerHTML = filtered
     .map((o) => {
       const skuSummary = (o.items || [])
@@ -1235,7 +1335,9 @@ function renderFulfilmentTab() {
             )}`
         )
         .join(" | ");
+      const payEligible = isOrderPaymentEligibleForPod(o);
       const canQueue =
+        payEligible &&
         o.qikinkSyncStatus !== "QUEUED" &&
         o.fulfillmentStatus !== "CANCELLED" &&
         o.fulfillmentStatus !== "DELIVERED";
@@ -1249,6 +1351,9 @@ function renderFulfilmentTab() {
             <div class="mono muted" style="margin-top:4px;">SKUS: ${skuSummary}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge ${badgeClassForPayment(o.paymentStatus)}">${escapeHtml(
+        PAYMENT_LABELS[o.paymentStatus] || o.paymentStatus
+      )}</span>
             <span class="badge ${badgeClassForFulfillment(o.fulfillmentStatus)}">${escapeHtml(
         FULFILLMENT_LABELS[o.fulfillmentStatus] || o.fulfillmentStatus
       )}</span>
@@ -1262,9 +1367,17 @@ function renderFulfilmentTab() {
             COURIER: ${escapeHtml(o.courierName || "NOT ASSIGNED")} · AWB: ${escapeHtml(o.trackingNumber || "NOT ASSIGNED")}
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" data-copy-qikink-json="${escapeHtml(o.id)}">COPY QIKINK JSON</button>
+            ${
+              hasRelay && canQueue
+                ? `<button class="btn btn-primary btn-sm" data-dispatch-qikink="${escapeHtml(o.id)}">SEND TO QIKINK API</button>`
+                : ""
+            }
             ${
               canQueue
-                ? `<button class="btn btn-sm" data-queue-pod="${escapeHtml(o.id)}">QUEUE FOR POD</button>`
+                ? `<button class="btn btn-sm" data-queue-pod="${escapeHtml(o.id)}">MARK QUEUED</button>`
+                : !payEligible && o.fulfillmentStatus !== "CANCELLED"
+                ? `<span class="mono muted" style="align-self:center; font-size:10px;">VERIFY PAYMENT FIRST</span>`
                 : ""
             }
             <button class="btn btn-primary btn-sm" data-manage-order="${escapeHtml(o.id)}">UPDATE SHIPMENT</button>
@@ -1658,6 +1771,10 @@ async function saveOrderUpdate(e) {
 async function quickQueueOrderForPod(orderId) {
   const order = state.orders.find((o) => o.id === orderId);
   if (!order) return;
+  if (!isOrderPaymentEligibleForPod(order)) {
+    showDashboardError(`Cannot queue ${order.orderNumber} before payment verification (current: ${order.paymentStatus}).`);
+    return;
+  }
   const nextStage =
     order.fulfillmentStatus === "ORDER_CONFIRMED" || order.fulfillmentStatus === "PAYMENT_VERIFIED"
       ? "SUBMITTED_TO_FULFILMENT"
@@ -1685,6 +1802,169 @@ async function quickQueueOrderForPod(orderId) {
   } catch (err) {
     showDashboardError(`Failed to queue order: ${err.message}`);
   }
+}
+
+async function copyQikinkOrderJson(orderId) {
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return;
+  const payload = buildQikinkApiPayload(order);
+  const json = JSON.stringify(payload, null, 2);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(json);
+      showToast(`Copied Qikink JSON for ${order.orderNumber}`);
+    } else {
+      window.prompt(`Copy Qikink JSON for ${order.orderNumber}:`, json);
+    }
+  } catch (err) {
+    showDashboardError(`Could not copy JSON: ${err.message}`);
+  }
+}
+
+function saveQikinkRelayUrl() {
+  const raw = ($("qikink-relay-url")?.value || "").trim().replace(/\/+$/, "");
+  if (raw && !/^https?:\/\//i.test(raw)) {
+    showDashboardError("Relay URL must start with https:// or http:// (or leave blank for manual JSON/CSV mode).");
+    return "";
+  }
+  state.qikinkRelayUrl = raw;
+  localStorage.setItem("void_qikink_relay_url", raw);
+  renderFulfilmentTab();
+  showToast(raw ? "Saved Qikink Relay URL" : "Cleared Qikink Relay URL (Manual mode active)");
+  return raw;
+}
+
+async function testQikinkRelayConnection() {
+  const baseUrl = saveQikinkRelayUrl();
+  if (!baseUrl) return;
+  const msgEl = $("qikink-relay-msg");
+  const badgeEl = $("qikink-relay-status");
+  if (!state.user) return;
+
+  try {
+    const idToken = await state.user.getIdToken();
+    const resp = await fetch(`${baseUrl}/qikink/test-connection`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`
+      }
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    if (badgeEl) {
+      badgeEl.textContent = `CONNECTED (${data.environment || "QIKINK"})`;
+      badgeEl.className = "badge badge-paid";
+    }
+    if (msgEl) {
+      msgEl.textContent = data.message || `Connected to ${baseUrl}`;
+    }
+    showToast(data.message || "Qikink API connected!");
+  } catch (err) {
+    if (badgeEl) {
+      badgeEl.textContent = "RELAY ERROR";
+      badgeEl.className = "badge badge-failed";
+    }
+    if (msgEl) {
+      msgEl.textContent = `Connection failed: ${err.message}`;
+    }
+    showDashboardError(`Qikink test failed: ${err.message}`);
+  }
+}
+
+async function dispatchOrderToQikinkRelay(orderId) {
+  const baseUrl = String(state.qikinkRelayUrl || "").trim().replace(/\/+$/, "");
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!baseUrl || !order || !state.user) return;
+  if (!isOrderPaymentEligibleForPod(order)) {
+    showDashboardError(`Confirm payment (or COD) for ${order.orderNumber} before sending to Qikink.`);
+    return;
+  }
+
+  try {
+    const idToken = await state.user.getIdToken();
+    const resp = await fetch(`${baseUrl}/qikink/submit-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ orderId })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    showToast(`${order.orderNumber} sent to Qikink (${data.environment}): Ref ${data.externalOrderRef}`);
+  } catch (err) {
+    showDashboardError(`Qikink dispatch failed: ${err.message}`);
+  }
+}
+
+function exportQikinkOrdersCsv() {
+  const eligible = state.orders.filter(
+    (o) => isOrderPaymentEligibleForPod(o) && o.fulfillmentStatus !== "CANCELLED"
+  );
+  if (eligible.length === 0) {
+    showToast("No payment-verified or COD orders ready to export for Qikink.");
+    return;
+  }
+  const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [
+    [
+      "order_number",
+      "gateway",
+      "total_order_value",
+      "sku",
+      "design_id",
+      "quantity",
+      "unit_price",
+      "customer_name",
+      "phone",
+      "email",
+      "address1",
+      "city",
+      "state",
+      "pin_code"
+    ].join(",")
+  ];
+
+  eligible.forEach((o) => {
+    const payload = buildQikinkApiPayload(o);
+    (o.items || []).forEach((item, idx) => {
+      const li = payload.line_items[idx] || {};
+      rows.push(
+        [
+          payload.order_number,
+          payload.gateway,
+          payload.total_order_value,
+          li.sku || item.qikinkSkuMapping || "",
+          item.qikinkDesignMapping || "",
+          li.quantity || "1",
+          li.price || String(item.unitPriceInr || 0),
+          o.customerName,
+          payload.shipping_address.phone,
+          o.customerEmail,
+          payload.shipping_address.address1,
+          payload.shipping_address.city,
+          payload.shipping_address.province,
+          payload.shipping_address.zip
+        ]
+          .map(csvEsc)
+          .join(",")
+      );
+    });
+  });
+
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `thevoidlabel-qikink-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(`Exported ${eligible.length} verified order(s) for Qikink`);
 }
 
 // ============================================================================
@@ -2432,6 +2712,12 @@ function wireEvents() {
     const queuePodBtn = e.target.closest("[data-queue-pod]");
     if (queuePodBtn) quickQueueOrderForPod(queuePodBtn.dataset.queuePod);
 
+    const copyQkBtn = e.target.closest("[data-copy-qikink-json]");
+    if (copyQkBtn) copyQikinkOrderJson(copyQkBtn.dataset.copyQikinkJson);
+
+    const dispatchQkBtn = e.target.closest("[data-dispatch-qikink]");
+    if (dispatchQkBtn) dispatchOrderToQikinkRelay(dispatchQkBtn.dataset.dispatchQikink);
+
     const editProdBtn = e.target.closest("[data-edit-prod]");
     if (editProdBtn) openProductModal(editProdBtn.dataset.editProd);
 
@@ -2666,6 +2952,9 @@ function wireEvents() {
 
   $("storefront-config-form").addEventListener("submit", saveStorefrontConfigForm);
   $("btn-export-subscribers").addEventListener("click", exportSubscribersCsv);
+  $("btn-export-qikink-csv").addEventListener("click", exportQikinkOrdersCsv);
+  $("btn-save-qikink-relay").addEventListener("click", saveQikinkRelayUrl);
+  $("btn-test-qikink-relay").addEventListener("click", testQikinkRelayConnection);
 }
 
 wireEvents();
