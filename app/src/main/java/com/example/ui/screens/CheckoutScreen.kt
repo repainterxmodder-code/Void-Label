@@ -441,7 +441,7 @@ private fun CheckoutFormSection(
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .clickable(role = Role.RadioButton) {
-                            onUpdateForm { it.copy(selectedPaymentMethod = method) }
+                            onUpdateForm { it.copy(selectedPaymentMethod = method, validationError = null) }
                         }
                         .testTag("payment_method_${method.name}")
                 ) {
@@ -582,29 +582,42 @@ private fun CheckoutFormSection(
                 }
             }
 
-            if (checkoutInput.selectedPaymentMethod != PaymentMethod.COD) {
+            val upiReady = snapshot.config.merchantUpiId.trim().isNotEmpty()
+            val trimmedCardUrl = snapshot.config.cardPaymentLinkUrl.trim()
+            val cardReady = trimmedCardUrl.startsWith("http://", ignoreCase = true) ||
+                trimmedCardUrl.startsWith("https://", ignoreCase = true)
+            val showPaymentRefField = (checkoutInput.selectedPaymentMethod == PaymentMethod.UPI && upiReady) ||
+                (checkoutInput.selectedPaymentMethod == PaymentMethod.CARD && cardReady)
+            val canSubmitSelectedPayment = when (checkoutInput.selectedPaymentMethod) {
+                PaymentMethod.COD -> snapshot.config.codEnabled
+                PaymentMethod.UPI -> upiReady
+                PaymentMethod.CARD -> cardReady
+            }
+
+            if (showPaymentRefField) {
                 VoidTextField(
                     value = checkoutInput.paymentReference,
-                    onValueChange = { value -> onUpdateForm { it.copy(paymentReference = value) } },
+                    onValueChange = { value -> onUpdateForm { it.copy(paymentReference = value, validationError = null) } },
                     label = if (checkoutInput.selectedPaymentMethod == PaymentMethod.UPI) {
-                        "12-DIGIT UTR / UPI TRANSACTION ID (OPTIONAL)"
+                        "12-DIGIT UTR / UPI TRANSACTION ID * (REQUIRED AFTER PAYING)"
                     } else {
-                        "PAYMENT REFERENCE / RECEIPT ID (OPTIONAL)"
+                        "PAYMENT RECEIPT / TRANSACTION ID * (REQUIRED AFTER PAYING)"
                     },
                     placeholder = if (checkoutInput.selectedPaymentMethod == PaymentMethod.UPI) {
-                        "Enter UTR after paying via UPI"
+                        "e.g. 432198765432 (after paying via UPI)"
                     } else {
-                        "Enter receipt ID if already paid"
+                        "e.g. pay_... (after paying on card page)"
                     },
                     leadingIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
                     testTag = "checkout_payment_ref_input"
                 )
             }
 
-            // Honest Provider Verification Notice
+            // Honest Provider Verification Notice / Unconfigured Gateway Alert
+            val noticeBorderColor = if (canSubmitSelectedPayment) WarningAmber else MaterialTheme.colorScheme.error
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, WarningAmber),
+                border = BorderStroke(1.dp, noticeBorderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -612,23 +625,32 @@ private fun CheckoutFormSection(
                     verticalAlignment = Alignment.Top,
                     modifier = Modifier.padding(14.dp)
                 ) {
-                    Icon(Icons.Outlined.Info, contentDescription = null, tint = WarningAmber, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = noticeBorderColor,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
                         text = when (checkoutInput.selectedPaymentMethod) {
                             PaymentMethod.COD -> "Cash on Delivery is enabled by store administration. Order will be recorded as COD Pending Collection."
-                            PaymentMethod.UPI -> if (snapshot.config.merchantUpiId.isNotBlank()) {
-                                "Pay via FamApp / GPay / PhonePe / Paytm to ${snapshot.config.merchantPayeeName.ifBlank { "NorthStar Devs" }} (${snapshot.config.merchantUpiId}) and enter your 12-digit UTR above. Admin verifies before shipping."
+                            PaymentMethod.UPI -> if (upiReady) {
+                                "Step 1: Complete payment via FamApp / GPay / PhonePe / Paytm to ${snapshot.config.merchantPayeeName.ifBlank { "NorthStar Devs" }} (${snapshot.config.merchantUpiId.trim()}). Step 2: Paste your 12-digit UTR above before placing the order."
                             } else {
-                                "Store UPI ID is not configured yet in Admin Settings. Placing now saves the order as Pending Verification."
+                                "UPI checkout is temporarily unavailable because the store UPI ID is not configured yet in Admin Settings."
                             }
-                            PaymentMethod.CARD -> if (snapshot.config.cardPaymentLinkUrl.trim().startsWith("http", ignoreCase = true)) {
-                                "Complete Visa / Mastercard / RuPay payment on the hosted gateway page above and paste your receipt reference. Raw card numbers are never entered in this app."
+                            PaymentMethod.CARD -> if (cardReady) {
+                                "Step 1: Pay via Visa / Mastercard / RuPay on the hosted gateway page above. Step 2: Paste your receipt ID above to place your order. Raw card numbers are never entered in this app."
                             } else {
-                                "Visa · Mastercard · RuPay hosted checkout link (Razorpay / Cashfree) is not yet linked in Admin Settings. Placing now reserves the order as Pending Verification."
+                                "Online Credit / Debit Card payments are not linked yet (add your Razorpay / Cashfree link in Admin Store Settings). Please pay via UPI${if (snapshot.config.codEnabled) " or Cash on Delivery" else ""}."
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (canSubmitSelectedPayment) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
                     )
                 }
             }
@@ -644,7 +666,7 @@ private fun CheckoutFormSection(
 
             Button(
                 onClick = onPlaceOrder,
-                enabled = !isSubmitting,
+                enabled = !isSubmitting && canSubmitSelectedPayment,
                 shape = MaterialTheme.shapes.extraSmall,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -666,10 +688,19 @@ private fun CheckoutFormSection(
                 } else {
                     Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(10.dp))
-                    val ctaLabel = if (checkoutInput.selectedPaymentMethod == PaymentMethod.COD) {
-                        "PLACE COD ORDER — ${formatInr(totalInr)}"
-                    } else {
-                        "SUBMIT ORDER (PENDING PAYMENT) — ${formatInr(totalInr)}"
+                    val ctaLabel = when {
+                        !canSubmitSelectedPayment && checkoutInput.selectedPaymentMethod == PaymentMethod.CARD ->
+                            "CARD GATEWAY NOT LINKED — CHOOSE UPI"
+                        !canSubmitSelectedPayment && checkoutInput.selectedPaymentMethod == PaymentMethod.UPI ->
+                            "UPI NOT CONFIGURED YET"
+                        !canSubmitSelectedPayment && checkoutInput.selectedPaymentMethod == PaymentMethod.COD ->
+                            "COD CURRENTLY DISABLED"
+                        checkoutInput.selectedPaymentMethod == PaymentMethod.COD ->
+                            "PLACE COD ORDER — ${formatInr(totalInr)}"
+                        checkoutInput.selectedPaymentMethod == PaymentMethod.CARD ->
+                            "VERIFY RECEIPT & PLACE ORDER — ${formatInr(totalInr)}"
+                        else ->
+                            "VERIFY UTR & PLACE ORDER — ${formatInr(totalInr)}"
                     }
                     Text(ctaLabel, style = MaterialTheme.typography.labelLarge)
                 }

@@ -50,6 +50,26 @@ class VoidLabelStoreLogicTest {
         )
         assertTrue(codEnabledResult is PaymentInitiationResult.CodConfirmedPendingCollection)
 
+        val upiMissingConfig = gateway.initiateCheckout(
+            method = PaymentMethod.UPI,
+            upiApp = UpiApp.FAMAPP,
+            codEnabledByAdmin = true,
+            orderNumber = "TVL-1003",
+            merchantUpiId = "",
+            userPaymentReference = "432198765432"
+        )
+        assertTrue(upiMissingConfig is PaymentInitiationResult.Failed)
+
+        val upiMissingUtr = gateway.initiateCheckout(
+            method = PaymentMethod.UPI,
+            upiApp = UpiApp.FAMAPP,
+            codEnabledByAdmin = true,
+            orderNumber = "TVL-1003",
+            merchantUpiId = "northstardevs@fam",
+            userPaymentReference = ""
+        )
+        assertTrue(upiMissingUtr is PaymentInitiationResult.Failed)
+
         val upiResult = gateway.initiateCheckout(
             method = PaymentMethod.UPI,
             upiApp = UpiApp.FAMAPP,
@@ -61,6 +81,37 @@ class VoidLabelStoreLogicTest {
         )
         assertTrue(upiResult is PaymentInitiationResult.AwaitingProviderVerification)
         assertEquals("432198765432", (upiResult as PaymentInitiationResult.AwaitingProviderVerification).reference)
+
+        val cardMissingLink = gateway.initiateCheckout(
+            method = PaymentMethod.CARD,
+            upiApp = null,
+            codEnabledByAdmin = true,
+            orderNumber = "TVL-1004",
+            cardPaymentLinkUrl = "",
+            userPaymentReference = "pay_123456"
+        )
+        assertTrue(cardMissingLink is PaymentInitiationResult.Failed)
+
+        val cardMissingRef = gateway.initiateCheckout(
+            method = PaymentMethod.CARD,
+            upiApp = null,
+            codEnabledByAdmin = true,
+            orderNumber = "TVL-1004",
+            cardPaymentLinkUrl = "https://rzp.io/l/thevoidlabel",
+            userPaymentReference = ""
+        )
+        assertTrue(cardMissingRef is PaymentInitiationResult.Failed)
+
+        val cardValidResult = gateway.initiateCheckout(
+            method = PaymentMethod.CARD,
+            upiApp = null,
+            codEnabledByAdmin = true,
+            orderNumber = "TVL-1004",
+            cardPaymentLinkUrl = "https://rzp.io/l/thevoidlabel",
+            userPaymentReference = "pay_Px12345678"
+        )
+        assertTrue(cardValidResult is PaymentInitiationResult.AwaitingProviderVerification)
+        assertEquals("pay_Px12345678", (cardValidResult as PaymentInitiationResult.AwaitingProviderVerification).reference)
 
         val deepLink = gateway.buildUpiDeepLink(
             upiId = "northstardevs@fam",

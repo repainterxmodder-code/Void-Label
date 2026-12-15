@@ -85,33 +85,41 @@ class PaymentGateway {
                 }
             }
             PaymentMethod.UPI -> {
-                val appLabel = upiApp?.displayName ?: "UPI"
-                val ref = customRef.ifBlank { "UPI-PENDING-$orderNumber" }
-                val message = if (merchantUpiId.isNotBlank()) {
-                    val payee = merchantPayeeName.trim().ifBlank { "NorthStar Devs" }
-                    if (customRef.isNotBlank()) {
-                        "Order $orderNumber placed with $appLabel UTR ($customRef) to $payee. Verification pending before fulfilment."
-                    } else {
-                        "Order $orderNumber saved for $appLabel payment to $payee ($merchantUpiId). Saved as Pending Verification until payment is confirmed."
-                    }
-                } else {
-                    "$appLabel order saved as Pending Verification until store UPI confirmation."
+                if (merchantUpiId.isBlank()) {
+                    return PaymentInitiationResult.Failed(
+                        "UPI checkout is temporarily unavailable because the store UPI ID is not configured yet in Admin Settings."
+                    )
                 }
+                val cleanRef = customRef.replace(Regex("\\s+"), "")
+                if (!Regex("^[A-Za-z0-9]{8,35}$").matches(cleanRef)) {
+                    return PaymentInitiationResult.Failed(
+                        "Complete UPI payment first and enter your valid 12-digit UTR / Transaction ID (minimum 8 characters, no spaces)."
+                    )
+                }
+                val appLabel = upiApp?.displayName ?: "UPI"
+                val payee = merchantPayeeName.trim().ifBlank { "NorthStar Devs" }
                 PaymentInitiationResult.AwaitingProviderVerification(
-                    reference = ref,
-                    message = message
+                    reference = cleanRef,
+                    message = "Order $orderNumber placed with $appLabel UTR ($cleanRef) to $payee. Verification pending before fulfilment."
                 )
             }
             PaymentMethod.CARD -> {
-                val ref = customRef.ifBlank { "CARD-PENDING-$orderNumber" }
-                val message = if (cardPaymentLinkUrl.trim().startsWith("http", ignoreCase = true)) {
-                    "Order $orderNumber saved with hosted card checkout. Reference: $ref (Pending Verification)."
-                } else {
-                    "Card order $orderNumber saved as Pending Verification. Raw card numbers are never collected in the app."
+                val cleanUrl = cardPaymentLinkUrl.trim()
+                val hasSafeCardUrl = cleanUrl.startsWith("http://", ignoreCase = true) ||
+                    cleanUrl.startsWith("https://", ignoreCase = true)
+                if (!hasSafeCardUrl) {
+                    return PaymentInitiationResult.Failed(
+                        "Online card checkout link is not linked yet in Admin Settings. Please pay via UPI or Cash on Delivery."
+                    )
+                }
+                if (!Regex("^[A-Za-z0-9_-]{6,64}$").matches(customRef)) {
+                    return PaymentInitiationResult.Failed(
+                        "Complete card payment on the hosted checkout page first and enter your Payment / Receipt ID."
+                    )
                 }
                 PaymentInitiationResult.AwaitingProviderVerification(
-                    reference = ref,
-                    message = message
+                    reference = customRef,
+                    message = "Order $orderNumber placed with hosted card receipt ($customRef). Verification pending before fulfilment."
                 )
             }
         }

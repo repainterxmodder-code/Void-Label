@@ -486,6 +486,8 @@ const state = {
     paymentReference: ""
   },
   isSubmittingOrder: false,
+  checkoutError: "",
+  syncErrors: {},
   userUnsubs: [],
   toastTimer: null
 };
@@ -530,6 +532,32 @@ function showToast(msg) {
   el.classList.remove("hidden");
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => el.classList.add("hidden"), 3800);
+}
+
+function renderStoreSyncBanner() {
+  const banner = $("store-sync-banner");
+  if (!banner) return;
+  const msgs = Object.values(state.syncErrors).filter(Boolean);
+  if (msgs.length === 0) {
+    banner.classList.add("hidden");
+    banner.textContent = "";
+  } else {
+    banner.classList.remove("hidden");
+    banner.textContent = `Live catalog sync issue (${msgs.join(" | ")}). Refresh or check Firebase Rules / connection.`;
+  }
+}
+
+function showStoreSyncError(label, err) {
+  console.error(`Storefront Firestore listener failed (${label}):`, err);
+  state.syncErrors[label] = `${label}: ${err?.code || err?.message || "sync error"}`;
+  renderStoreSyncBanner();
+}
+
+function clearStoreSyncError(label) {
+  if (state.syncErrors[label]) {
+    delete state.syncErrors[label];
+    renderStoreSyncBanner();
+  }
 }
 
 function isSafeHttpUrl(raw) {
@@ -779,27 +807,45 @@ function computeCartTotals() {
 // PUBLIC CATALOG STREAMS
 // ============================================================================
 function startPublicCatalogStreams() {
-  onSnapshot(doc(db, "store_config", "main"), (snap) => {
-    if (snap.exists()) {
-      state.config = { ...DEFAULT_CONFIG, ...snap.data() };
-      renderAnnouncementAndBrandCopy();
-      if (state.route === "cart") renderCart();
-      if (state.route === "checkout") renderCheckout();
-      if (state.route === "about") renderAbout();
-    }
-  });
+  onSnapshot(
+    doc(db, "store_config", "main"),
+    (snap) => {
+      clearStoreSyncError("store_config");
+      if (snap.exists()) {
+        state.config = { ...DEFAULT_CONFIG, ...snap.data() };
+        renderAnnouncementAndBrandCopy();
+        if (state.route === "cart") renderCart();
+        if (state.route === "checkout") {
+          syncCheckoutFormState();
+          renderCheckout();
+        }
+        if (state.route === "about") renderAbout();
+      }
+    },
+    (err) => showStoreSyncError("store_config", err)
+  );
 
-  onSnapshot(query(collection(db, "collections"), orderBy("displayOrder", "asc")), (snap) => {
-    const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (docs.length > 0) state.collections = docs;
-    renderCurrentAndHome();
-  });
+  onSnapshot(
+    query(collection(db, "collections"), orderBy("displayOrder", "asc")),
+    (snap) => {
+      clearStoreSyncError("collections");
+      const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (docs.length > 0) state.collections = docs;
+      renderCurrentAndHome();
+    },
+    (err) => showStoreSyncError("collections", err)
+  );
 
-  onSnapshot(collection(db, "products"), (snap) => {
-    const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (docs.length > 0) state.products = docs;
-    renderCurrentAndHome();
-  });
+  onSnapshot(
+    collection(db, "products"),
+    (snap) => {
+      clearStoreSyncError("products");
+      const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (docs.length > 0) state.products = docs;
+      renderCurrentAndHome();
+    },
+    (err) => showStoreSyncError("products", err)
+  );
 }
 
 function stopUserStreams() {
@@ -1198,7 +1244,10 @@ function renderHome() {
     })
     .join("");
 
-  const newArrivals = activeProds.filter((p) => p.newArrival).slice(0, 4);
+  const newArrivals = activeProds
+    .filter((p) => p.newArrival)
+    .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt) || Number(b.popularityScore || 0) - Number(a.popularityScore || 0))
+    .slice(0, 4);
   $("home-new-arrivals").innerHTML = newArrivals.map(renderProductCardHtml).join("");
 
   const bestSellers = [...activeProds].sort((a, b) => Number(b.popularityScore || 0) - Number(a.popularityScore || 0)).slice(0, 4);
@@ -1533,6 +1582,12 @@ function renderCheckout() {
 
   const totals = computeCartTotals();
   const f = state.checkoutForm;
+  if (f.paymentMethod === "CARD" && state.config.cardCheckoutEnabled === false) {
+    f.paymentMethod = "UPI";
+  }
+  if (f.paymentMethod === "COD" && !state.config.codEnabled) {
+    f.paymentMethod = "UPI";
+  }
   const savedAddressesHtml =
     state.addresses.length > 0
       ? `<div style="margin-bottom:14px;">
@@ -1614,12 +1669,12 @@ function renderCheckout() {
                                <div class="mono muted" style="font-size:10px;">AMOUNT TO PAY</div>
                                <div style="font-size:18px; font-weight:700; margin-bottom:10px;">${formatInr(totals.total)}</div>
                                <a href="${escapeHtml(upiUri)}" class="btn btn-primary btn-sm" style="text-decoration:none;">OPEN UPI APP TO PAY</a>
-                               <div class="muted" style="font-size:11px; margin-top:8px;">After paying in FamApp / GPay / PhonePe / Paytm, enter your 12-digit UTR below and place the order.</div>
+                               <div class="muted" style="font-size:11px; margin-top:8px;">Step 1: Complete payment in FamApp / GPay / PhonePe / Paytm.<br/>Step 2: Paste your 12-digit UTR / Transaction ID below to place your order.</div>
                              </div>
                            </div>
                          </div>`
-                      : `<div class="muted" style="border:1px solid var(--void-border); padding:12px; font-size:12px;">
-                           Direct UPI ID (e.g. FamApp @fam) is not configured yet in Admin Store Settings. Placing your order saves it as Pending Verification.
+                      : `<div class="error-banner" style="margin:0;">
+                           UPI checkout is temporarily unavailable because the store UPI ID is not configured in Admin Settings yet.
                          </div>`
                   }
                 </div>`;
@@ -1633,35 +1688,65 @@ function renderCheckout() {
                 return isSafeHttpUrl(cardUrl)
                   ? `<div style="border:1px solid var(--void-black); background:var(--void-ivory); padding:14px; margin-bottom:14px;">
                        <div class="mono" style="font-weight:700;">HOSTED CREDIT / DEBIT CARD CHECKOUT</div>
-                       <p class="muted" style="font-size:12px; margin:6px 0 10px;">Visa, Mastercard, and RuPay cards are processed securely on our hosted payment page for <strong>${formatInr(
+                       <p class="muted" style="font-size:12px; margin:6px 0 10px;">Step 1: Pay <strong>${formatInr(
                          totals.total
-                       )}</strong>. Paste your payment reference below after paying.</p>
+                       )}</strong> securely via Visa, Mastercard, or RuPay on our hosted payment page.<br/>Step 2: Paste your payment receipt ID below to confirm your order.</p>
                        <a href="${escapeHtml(cardUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">OPEN CARD CHECKOUT (${formatInr(
                       totals.total
                     )}) →</a>
                      </div>`
-                  : `<div class="muted" style="border:1px solid var(--void-border); padding:12px; margin-bottom:14px; font-size:12px;">
-                       Visa · Mastercard · RuPay hosted checkout link (Razorpay / Cashfree) is not yet linked in Store Settings. Placing now reserves your order as Pending Verification so our team can share a secure card link.
+                  : `<div class="error-banner" style="margin:0 0 14px 0;">
+                       Online Credit / Debit Card payments are not linked yet (add your Razorpay / Cashfree link in Admin Store Settings). Please pay via UPI${
+                         state.config.codEnabled ? " or Cash on Delivery" : ""
+                       }.
                      </div>`;
               })()
             : ""
         }
         ${
-          f.paymentMethod !== "COD"
-            ? `<div>
-                 <label class="field-label">${
-                   f.paymentMethod === "UPI" ? "12-DIGIT UTR / UPI TRANSACTION ID (OPTIONAL)" : "PAYMENT REFERENCE / RECEIPT ID (OPTIONAL)"
-                 }</label>
-                 <input type="text" id="chk-pay-ref" placeholder="${
-                   f.paymentMethod === "UPI" ? "e.g. 432198765432 after paying via UPI" : "Enter payment receipt ID if already paid"
-                 }" value="${escapeHtml(f.paymentReference)}" />
-               </div>`
-            : `<p class="muted">Cash on Delivery selected — payment will be collected upon delivery.</p>`
+          f.paymentMethod === "COD"
+            ? `<p class="muted">Cash on Delivery selected — payment will be collected upon delivery.</p>`
+            : (() => {
+                const upiReady = f.paymentMethod === "UPI" && Boolean(String(state.config.merchantUpiId || "").trim());
+                const cardReady = f.paymentMethod === "CARD" && isSafeHttpUrl(state.config.cardPaymentLinkUrl);
+                if (!upiReady && !cardReady) return "";
+                return `<div>
+                  <label class="field-label">${
+                    f.paymentMethod === "UPI"
+                      ? "12-DIGIT UTR / UPI TRANSACTION ID * (REQUIRED AFTER PAYING)"
+                      : "PAYMENT RECEIPT / TRANSACTION ID * (REQUIRED AFTER PAYING)"
+                  }</label>
+                  <input type="text" id="chk-pay-ref" required minlength="${f.paymentMethod === "UPI" ? "8" : "6"}" maxlength="64" placeholder="${
+                  f.paymentMethod === "UPI" ? "e.g. 432198765432 (after paying via UPI)" : "e.g. pay_... (after paying on card page)"
+                }" value="${escapeHtml(f.paymentReference)}" />
+                </div>`;
+              })()
         }
 
-        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:18px;" ${
-          state.isSubmittingOrder ? "disabled" : ""
-        }>${state.isSubmittingOrder ? "PLACING ORDER..." : `PLACE ORDER · ${formatInr(totals.total)}`}</button>
+        <div id="chk-error" class="error-banner ${state.checkoutError ? "" : "hidden"}" style="margin-top:12px;">${escapeHtml(
+          state.checkoutError || ""
+        )}</div>
+
+        ${(() => {
+          const canPay =
+            f.paymentMethod === "COD" ||
+            (f.paymentMethod === "UPI" && Boolean(String(state.config.merchantUpiId || "").trim())) ||
+            (f.paymentMethod === "CARD" && isSafeHttpUrl(state.config.cardPaymentLinkUrl));
+          const btnText = state.isSubmittingOrder
+            ? "PLACING ORDER..."
+            : !canPay
+            ? f.paymentMethod === "CARD"
+              ? "CARD GATEWAY NOT LINKED — CHOOSE UPI"
+              : "UPI NOT CONFIGURED YET"
+            : f.paymentMethod === "COD"
+            ? `PLACE COD ORDER · ${formatInr(totals.total)}`
+            : f.paymentMethod === "CARD"
+            ? `VERIFY RECEIPT & PLACE ORDER · ${formatInr(totals.total)}`
+            : `VERIFY UTR & PLACE ORDER · ${formatInr(totals.total)}`;
+          return `<button type="submit" class="btn btn-primary" style="width:100%; margin-top:18px;" ${
+            state.isSubmittingOrder || !canPay ? "disabled" : ""
+          }>${btnText}</button>`;
+        })()}
       </form>
 
       <div class="panel">
@@ -1872,6 +1957,18 @@ async function submitCheckoutOrder(e) {
   e.preventDefault();
   if (!state.user || state.isSubmittingOrder || state.cartItems.length === 0) return;
 
+  syncCheckoutFormState();
+  state.checkoutError = "";
+  const showChkErr = (msg) => {
+    state.checkoutError = msg;
+    const errEl = $("chk-error");
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+    }
+    showToast(msg);
+  };
+
   const name = $("chk-name").value.trim().slice(0, 80);
   const email = $("chk-email").value.trim().slice(0, 120);
   const phone = $("chk-phone").value.trim().slice(0, 20);
@@ -1880,10 +1977,36 @@ async function submitCheckoutOrder(e) {
   const stateName = $("chk-state").value.trim().slice(0, 60);
   const pin = $("chk-pin").value.trim().slice(0, 12);
   const notes = $("chk-notes").value.trim().slice(0, 200);
-  const payRef = ($("chk-pay-ref")?.value || "").trim().slice(0, 128);
+  const rawPayRef = ($("chk-pay-ref")?.value || "").trim().slice(0, 128);
+  const payMethod = state.checkoutForm.paymentMethod;
 
   if (!name || phone.length < 6 || street.length < 3 || !city || !stateName || pin.length < 4) {
-    showToast("Please complete all required delivery fields.");
+    showChkErr("Please complete all required delivery fields.");
+    return;
+  }
+
+  let payRef = rawPayRef;
+  if (payMethod === "UPI") {
+    if (!String(state.config.merchantUpiId || "").trim()) {
+      showChkErr("UPI checkout is not configured yet in Admin Settings.");
+      return;
+    }
+    payRef = rawPayRef.replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9]{8,35}$/.test(payRef)) {
+      showChkErr("Complete UPI payment first and enter your valid 12-digit UTR / Transaction ID (minimum 8 characters, no spaces).");
+      return;
+    }
+  } else if (payMethod === "CARD") {
+    if (!isSafeHttpUrl(state.config.cardPaymentLinkUrl)) {
+      showChkErr("Online card checkout link is not configured yet. Please select UPI or Cash on Delivery.");
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(rawPayRef)) {
+      showChkErr("Complete card payment on the hosted checkout link first and enter your Payment / Receipt ID.");
+      return;
+    }
+  } else if (payMethod === "COD" && !state.config.codEnabled) {
+    showChkErr("Cash on Delivery is disabled.");
     return;
   }
 
@@ -2192,6 +2315,7 @@ function wireEvents() {
     const payMethod = e.target.closest("[data-pay-method]");
     if (payMethod) {
       syncCheckoutFormState();
+      state.checkoutError = "";
       state.checkoutForm.paymentMethod = payMethod.dataset.payMethod;
       renderCheckout();
       return;

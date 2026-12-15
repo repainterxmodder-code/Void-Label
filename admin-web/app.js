@@ -510,7 +510,22 @@ function showDashboardError(msg) {
   } else {
     el.classList.remove("hidden");
     el.textContent = msg;
+    showToast(msg);
   }
+}
+
+function showModalError(boxId, msg) {
+  const el = $(boxId);
+  if (el) {
+    if (!msg) {
+      el.classList.add("hidden");
+      el.textContent = "";
+    } else {
+      el.classList.remove("hidden");
+      el.textContent = msg;
+    }
+  }
+  if (msg) showToast(msg);
 }
 
 function escapeHtml(value) {
@@ -894,11 +909,40 @@ async function applyStandardPricing() {
       const prodRef = doc(db, "products", prod.id);
       const existing = await getDoc(prodRef);
       if (existing.exists()) {
-        await updateDoc(prodRef, {
-          priceInr: prod.priceInr,
-          compareAtPriceInr: prod.compareAtPriceInr,
-          updatedAt: serverTimestamp()
-        });
+        const cur = existing.data() || {};
+        try {
+          await updateDoc(prodRef, {
+            priceInr: prod.priceInr,
+            compareAtPriceInr: prod.compareAtPriceInr,
+            updatedAt: serverTimestamp()
+          });
+        } catch {
+          await setDoc(prodRef, {
+            name: cur.name || prod.name,
+            category: cur.category || prod.category,
+            description: cur.description ?? prod.description,
+            fitType: cur.fitType || prod.fitType,
+            fitNote: cur.fitNote || prod.fitNote,
+            sizeChartSource: cur.sizeChartSource || prod.sizeChartSource,
+            sizeMeasurements: Array.isArray(cur.sizeMeasurements) ? cur.sizeMeasurements : prod.sizeMeasurements,
+            priceInr: prod.priceInr,
+            compareAtPriceInr: prod.compareAtPriceInr,
+            colors: Array.isArray(cur.colors) && cur.colors.length ? cur.colors : prod.colors,
+            colorImages: cur.colorImages && typeof cur.colorImages === "object" ? cur.colorImages : {},
+            sizes: Array.isArray(cur.sizes) && cur.sizes.length ? cur.sizes : prod.sizes,
+            stockCount: Number.isFinite(Number(cur.stockCount)) ? Math.trunc(Number(cur.stockCount)) : prod.stockCount,
+            imageUrls: Array.isArray(cur.imageUrls) ? cur.imageUrls : prod.imageUrls,
+            fallbackKey: cur.fallbackKey || prod.fallbackKey,
+            featured: typeof cur.featured === "boolean" ? cur.featured : prod.featured,
+            newArrival: typeof cur.newArrival === "boolean" ? cur.newArrival : prod.newArrival,
+            popularityScore: Number.isFinite(Number(cur.popularityScore)) ? Math.trunc(Number(cur.popularityScore)) : prod.popularityScore,
+            qikinkSkuPrefix: cur.qikinkSkuPrefix ?? prod.qikinkSkuPrefix,
+            qikinkDesignId: cur.qikinkDesignId ?? prod.qikinkDesignId,
+            active: typeof cur.active === "boolean" ? cur.active : prod.active,
+            createdAt: cur.createdAt || serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        }
       } else {
         await setDoc(prodRef, {
           name: prod.name,
@@ -1518,6 +1562,7 @@ function openOrderModal(orderId) {
     </div>
   `;
 
+  showModalError("modal-order-error", "");
   $("modal-order").classList.remove("hidden");
 }
 
@@ -1605,6 +1650,7 @@ async function saveOrderUpdate(e) {
     $("modal-order").classList.add("hidden");
     showToast(`Order ${order.orderNumber} updated`);
   } catch (err) {
+    showModalError("modal-order-error", `Failed to update order: ${err.message}`);
     showDashboardError(`Failed to update order: ${err.message}`);
   }
 }
@@ -2017,6 +2063,7 @@ function openProductModal(productId = null, duplicateFromId = null) {
   renderSizeSpecPreview();
   renderSkuPreview();
 
+  showModalError("modal-product-error", "");
   $("modal-product").classList.remove("hidden");
 }
 
@@ -2040,23 +2087,41 @@ function applyQikinkPreset(presetKey) {
 
 async function saveProductForm(e) {
   e.preventDefault();
+  showModalError("modal-product-error", "");
   const existingId = $("prod-id").value.trim();
   const existing = existingId ? state.products.find((p) => p.id === existingId) : null;
   const name = $("prod-name").value.trim();
+  const category = $("prod-category").value.trim().slice(0, 60);
   const rawSlug = $("prod-slug").value.trim();
   const productId = existingId || slugifyId(rawSlug || name).slice(0, 128);
+
+  const pendingGalleryInput = $("prod-add-gallery-url").value.trim();
+  if (pendingGalleryInput) {
+    addGalleryUrlsFromInput(pendingGalleryInput);
+    $("prod-add-gallery-url").value = "";
+  }
+  const pendingColorUrl = $("prod-add-color-img-url").value.trim();
+  const pendingColorKey = $("prod-color-img-select").value;
+  if (pendingColorUrl && pendingColorKey) {
+    if (!Array.isArray(state.editingColorImages[pendingColorKey])) state.editingColorImages[pendingColorKey] = [];
+    if (state.editingColorImages[pendingColorKey].length < 8 && !state.editingColorImages[pendingColorKey].includes(pendingColorUrl)) {
+      state.editingColorImages[pendingColorKey].push(pendingColorUrl);
+    }
+    $("prod-add-color-img-url").value = "";
+    renderColorImagesEditor();
+  }
 
   const colors = state.editingColors.map((s) => s.trim()).filter(Boolean).slice(0, 10);
   const sizes = state.editingSizes.map((s) => s.trim()).filter(Boolean).slice(0, 10);
 
-  if (!name || !productId || colors.length === 0 || sizes.length === 0) {
-    showToast("Product name, ID/slug, at least 1 colour, and 1 size are required.");
+  if (!name || !category || !productId || colors.length === 0 || sizes.length === 0) {
+    showModalError("modal-product-error", "Product name, category, ID/slug, at least 1 colour, and 1 size are required.");
     return;
   }
 
   const priceInr = Number($("prod-price").value);
   if (!Number.isFinite(priceInr) || priceInr <= 0 || priceInr > 500000) {
-    showToast("Selling price must be between ₹1 and ₹5,00,000.");
+    showModalError("modal-product-error", "Selling price must be between ₹1 and ₹5,00,000.");
     return;
   }
 
@@ -2084,17 +2149,21 @@ async function saveProductForm(e) {
 
   const compareRaw = $("prod-compare-price").value.trim();
   const compareAtPriceInr = compareRaw === "" ? null : Number(compareRaw);
+  if (compareAtPriceInr !== null && (!Number.isFinite(compareAtPriceInr) || compareAtPriceInr < 0 || compareAtPriceInr > 500000)) {
+    showModalError("modal-product-error", "Compare-at price must be between 0 and ₹5,00,000.");
+    return;
+  }
 
   const payload = {
     name: name.slice(0, 100),
-    category: $("prod-category").value.trim().slice(0, 60),
+    category,
     description: $("prod-description").value.trim().slice(0, 1200),
     fitType: $("prod-fit-type").value.trim().slice(0, 60),
     fitNote: $("prod-fit-note").value.trim().slice(0, 500),
     sizeChartSource: $("prod-size-source").value.trim().slice(0, 160),
     sizeMeasurements: cleanedSizeRows,
     priceInr,
-    compareAtPriceInr: Number.isFinite(compareAtPriceInr) ? compareAtPriceInr : null,
+    compareAtPriceInr,
     colors,
     colorImages,
     sizes,
@@ -2122,6 +2191,7 @@ async function saveProductForm(e) {
     $("modal-product").classList.add("hidden");
     showToast(`Saved product ${payload.name}`);
   } catch (err) {
+    showModalError("modal-product-error", `Failed to save product: ${err.message}`);
     showDashboardError(`Failed to save product: ${err.message}`);
   }
 }
@@ -2150,22 +2220,28 @@ function openCollectionModal(colId = null) {
   $("col-description").value = col?.description || "";
   $("col-order").value = col?.displayOrder ?? state.collections.length + 1;
   $("col-active").checked = col ? Boolean(col.active) : true;
+  showModalError("modal-collection-error", "");
   $("modal-collection").classList.remove("hidden");
 }
 
 async function saveCollectionForm(e) {
   e.preventDefault();
+  showModalError("modal-collection-error", "");
   const existingId = $("col-id").value.trim();
   const existing = existingId ? state.collections.find((c) => c.id === existingId) : null;
   const name = $("col-name").value.trim().slice(0, 60);
   const slug = slugifyId($("col-slug").value.trim() || name).slice(0, 60);
   const colId = existingId || slug;
+  if (!name || !slug) {
+    showModalError("modal-collection-error", "Collection name and slug are required.");
+    return;
+  }
 
   const payload = {
     name,
     slug,
     description: $("col-description").value.trim().slice(0, 300),
-    displayOrder: Math.trunc(Number($("col-order").value || 0)),
+    displayOrder: Math.max(0, Math.min(1000, Math.trunc(Number($("col-order").value || 0)))),
     active: $("col-active").checked,
     createdAt: existing?.createdAt || serverTimestamp(),
     updatedAt: serverTimestamp()
@@ -2182,6 +2258,7 @@ async function saveCollectionForm(e) {
     $("modal-collection").classList.add("hidden");
     showToast(`Saved collection ${name}`);
   } catch (err) {
+    showModalError("modal-collection-error", `Failed to save collection: ${err.message}`);
     showDashboardError(`Failed to save collection: ${err.message}`);
   }
 }
@@ -2203,15 +2280,60 @@ async function deleteCollectionById(colId) {
 // ============================================================================
 async function saveStorefrontConfigForm(e) {
   e.preventDefault();
-  const cardLinkRaw = $("cfg-card-link-url").value.trim().slice(0, 500);
-  if (cardLinkRaw && !/^https?:\/\//i.test(cardLinkRaw)) {
-    showToast("Card payment link must start with https:// or http://");
+  const statusEl = $("cfg-save-status");
+  const okEl = $("cfg-save-ok");
+  const btn = $("btn-save-storefront-config");
+  if (statusEl) {
+    statusEl.classList.add("hidden");
+    statusEl.textContent = "";
+  }
+  if (okEl) okEl.classList.add("hidden");
+
+  const showCfgErr = (msg) => {
+    if (statusEl) {
+      statusEl.textContent = msg;
+      statusEl.classList.remove("hidden");
+    }
+    showToast(msg);
+  };
+
+  const heroHeadline = $("cfg-hero-headline").value.trim().slice(0, 120);
+  if (!heroHeadline) {
+    showCfgErr("Hero headline cannot be blank.");
     return;
   }
+
+  let cardLinkRaw = $("cfg-card-link-url").value.trim().slice(0, 500);
+  if (cardLinkRaw && !/^https?:\/\//i.test(cardLinkRaw)) {
+    if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(cardLinkRaw)) {
+      cardLinkRaw = `https://${cardLinkRaw}`;
+      $("cfg-card-link-url").value = cardLinkRaw;
+    } else {
+      showCfgErr("Card payment link must start with https:// or http://");
+      return;
+    }
+  }
+
+  const shippingFeeInr = Number($("cfg-shipping-fee").value || 0);
+  const freeShippingThresholdInr = Number($("cfg-free-threshold").value || 0);
+  const taxRatePercent = Number($("cfg-tax-rate").value || 0);
+  if (!Number.isFinite(shippingFeeInr) || shippingFeeInr < 0 || shippingFeeInr > 5000) {
+    showCfgErr("Shipping fee must be between ₹0 and ₹5,000.");
+    return;
+  }
+  if (!Number.isFinite(freeShippingThresholdInr) || freeShippingThresholdInr < 0 || freeShippingThresholdInr > 100000) {
+    showCfgErr("Free shipping threshold must be between ₹0 and ₹1,00,000.");
+    return;
+  }
+  if (!Number.isFinite(taxRatePercent) || taxRatePercent < 0 || taxRatePercent > 40) {
+    showCfgErr("GST / tax rate must be between 0% and 40%.");
+    return;
+  }
+
   const payload = {
     announcementText: $("cfg-announcement").value.trim().slice(0, 200),
     announcementActive: $("cfg-announcement-active").checked,
-    heroHeadline: $("cfg-hero-headline").value.trim().slice(0, 120),
+    heroHeadline,
     heroSubheadline: $("cfg-hero-subheadline").value.trim().slice(0, 200),
     storyHeadline: $("cfg-story-headline").value.trim().slice(0, 120),
     storyBody: $("cfg-story-body").value.trim().slice(0, 1500),
@@ -2220,13 +2342,17 @@ async function saveStorefrontConfigForm(e) {
     merchantPayeeName: ($("cfg-merchant-payee-name").value.trim() || "NorthStar Devs").slice(0, 80),
     cardPaymentLinkUrl: cardLinkRaw,
     cardCheckoutEnabled: $("cfg-card-enabled").checked,
-    shippingFeeInr: Number($("cfg-shipping-fee").value || 0),
-    freeShippingThresholdInr: Number($("cfg-free-threshold").value || 0),
-    taxRatePercent: Number($("cfg-tax-rate").value || 0),
+    shippingFeeInr,
+    freeShippingThresholdInr,
+    taxRatePercent,
     supportEmailPlaceholder: $("cfg-support-email").value.trim().slice(0, 160),
     updatedAt: serverTimestamp()
   };
 
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "SAVING...";
+  }
   try {
     await setDoc(doc(db, "store_config", "main"), payload);
     await recordAuditLog(
@@ -2235,9 +2361,19 @@ async function saveStorefrontConfigForm(e) {
       "main",
       `Updated storefront config (UPI=${payload.merchantUpiId || "unset"}, Payee=${payload.merchantPayeeName}, Card=${payload.cardCheckoutEnabled}, COD=${payload.codEnabled})`
     );
+    if (okEl) {
+      okEl.textContent = `SAVED LIVE AT ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+      okEl.classList.remove("hidden");
+    }
     showToast("Storefront configuration saved live");
   } catch (err) {
+    showCfgErr(`Failed to save storefront config: ${err.message}`);
     showDashboardError(`Failed to save storefront config: ${err.message}`);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "SAVE STOREFRONT CONFIGURATION";
+    }
   }
 }
 

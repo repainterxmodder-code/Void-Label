@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>THE VOID LABEL — Private Admin Console</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261215-1" />
 </head>
 <body>
   <!-- LOADING GATE -->
@@ -321,7 +321,7 @@
           </div>
         </div>
 
-        <form id="storefront-config-form" class="panel">
+        <form id="storefront-config-form" class="panel" novalidate>
           <div class="form-grid-2">
             <div>
               <label class="field-label" for="cfg-announcement">ANNOUNCEMENT BAR TEXT</label>
@@ -388,7 +388,7 @@
 
             <div style="margin-top:12px;">
               <label class="field-label" for="cfg-card-link-url">HOSTED CREDIT / DEBIT CARD PAYMENT LINK (RAZORPAY / CASHFREE)</label>
-              <input type="url" id="cfg-card-link-url" maxlength="500" placeholder="https://rzp.io/l/your-store-link (optional until gateway approved)" />
+              <input type="text" id="cfg-card-link-url" maxlength="500" placeholder="https://rzp.io/l/your-store-link (optional until gateway approved)" />
               <div class="muted" style="font-size:11px; margin-top:4px;">UPI apps like FamApp cannot process Visa/Mastercard/RuPay cards directly. Paste your Razorpay/Cashfree Payment Link here when ready—otherwise card checkout reserves orders as Pending Verification.</div>
             </div>
 
@@ -404,8 +404,11 @@
             </div>
           </div>
 
+          <div id="cfg-save-status" class="error-banner hidden" style="margin-top:14px;"></div>
+
           <div style="margin-top:16px; display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:14px;">
-            <button type="submit" class="btn btn-primary">SAVE STOREFRONT CONFIGURATION</button>
+            <span id="cfg-save-ok" class="mono muted hidden"></span>
+            <button type="submit" id="btn-save-storefront-config" class="btn btn-primary">SAVE STOREFRONT CONFIGURATION</button>
           </div>
         </form>
       </section>
@@ -511,6 +514,7 @@
         </div>
 
         <div id="modal-order-milestones" class="info-box"></div>
+        <div id="modal-order-error" class="error-banner hidden"></div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
           <button type="button" id="btn-cancel-order-modal" class="btn">CANCEL</button>
@@ -534,7 +538,7 @@
         </div>
       </div>
 
-      <form id="form-product-save">
+      <form id="form-product-save" novalidate>
         <input type="hidden" id="prod-id" />
 
         <!-- A. IDENTITY & DESCRIPTION -->
@@ -652,7 +656,7 @@
           <div style="margin-top:12px;">
             <label class="field-label" for="prod-add-gallery-url">MAIN GALLERY IMAGE URLS (UP TO 8)</label>
             <div style="display:flex; gap:6px;">
-              <input type="url" id="prod-add-gallery-url" placeholder="https://... (paste image URL to add)" />
+              <input type="text" id="prod-add-gallery-url" placeholder="https://... (paste image URL to add)" />
               <button type="button" id="btn-add-gallery-url" class="btn btn-sm">ADD PHOTO</button>
             </div>
             <div id="prod-gallery-preview-grid" class="media-preview-grid"></div>
@@ -663,7 +667,7 @@
             <label class="field-label">COLOUR-SPECIFIC IMAGE GALLERIES</label>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <select id="prod-color-img-select" style="flex:1; min-width:140px;"></select>
-              <input type="url" id="prod-add-color-img-url" placeholder="https://... photo for selected colour" style="flex:2; min-width:200px;" />
+              <input type="text" id="prod-add-color-img-url" placeholder="https://... photo for selected colour" style="flex:2; min-width:200px;" />
               <button type="button" id="btn-add-color-img-url" class="btn btn-sm">ATTACH TO COLOUR</button>
             </div>
             <div id="prod-color-images-list" style="margin-top:10px;"></div>
@@ -730,6 +734,8 @@
           </div>
           <div id="prod-sku-preview" class="mono muted" style="margin-top:6px;"></div>
 
+          <div id="modal-product-error" class="error-banner hidden"></div>
+
           <div style="margin-top:16px; display:flex; gap:18px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
             <div style="display:flex; gap:16px; flex-wrap:wrap;">
               <label class="checkbox-row"><input type="checkbox" id="prod-active" checked /> LIVE / ACTIVE</label>
@@ -781,6 +787,7 @@
             <label class="checkbox-row"><input type="checkbox" id="col-active" checked /> ACTIVE</label>
           </div>
         </div>
+        <div id="modal-collection-error" class="error-banner hidden"></div>
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
           <button type="button" id="btn-cancel-collection-modal" class="btn">CANCEL</button>
           <button type="submit" class="btn btn-primary">SAVE COLLECTION</button>
@@ -792,6 +799,6 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=20261215-1"></script>
 </body>
 </html>

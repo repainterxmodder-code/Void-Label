@@ -55,6 +55,12 @@ service cloud.firestore {
              data.freeShippingThresholdInr is number && data.freeShippingThresholdInr >= 0 && data.freeShippingThresholdInr <= 100000 &&
              data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 40 &&
              (!('supportEmailPlaceholder' in data) || (data.supportEmailPlaceholder is string && data.supportEmailPlaceholder.size() <= 160)) &&
+             (!('faqPolicy' in data) || (data.faqPolicy is string && data.faqPolicy.size() <= 4000)) &&
+             (!('shippingPolicy' in data) || (data.shippingPolicy is string && data.shippingPolicy.size() <= 4000)) &&
+             (!('returnsPolicy' in data) || (data.returnsPolicy is string && data.returnsPolicy.size() <= 4000)) &&
+             (!('cancellationPolicy' in data) || (data.cancellationPolicy is string && data.cancellationPolicy.size() <= 4000)) &&
+             (!('privacyPolicy' in data) || (data.privacyPolicy is string && data.privacyPolicy.size() <= 4000)) &&
+             (!('termsPolicy' in data) || (data.termsPolicy is string && data.termsPolicy.size() <= 4000)) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
@@ -240,10 +246,10 @@ service cloud.firestore {
       allow get, list: if true;
       allow create: if isSignedIn() && isValidId(configId) && isAdmin() &&
                        incoming().keys().hasAll(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'codEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'merchantUpiId', 'merchantPayeeName', 'cardPaymentLinkUrl', 'cardCheckoutEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'merchantUpiId', 'merchantPayeeName', 'cardPaymentLinkUrl', 'cardCheckoutEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'faqPolicy', 'shippingPolicy', 'returnsPolicy', 'cancellationPolicy', 'privacyPolicy', 'termsPolicy', 'updatedAt']) &&
                        isValidStoreConfig(incoming());
       allow update: if isSignedIn() && isValidId(configId) && isAdmin() &&
-                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'merchantUpiId', 'merchantPayeeName', 'cardPaymentLinkUrl', 'cardCheckoutEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['announcementText', 'announcementActive', 'heroHeadline', 'heroSubheadline', 'storyHeadline', 'storyBody', 'codEnabled', 'merchantUpiId', 'merchantPayeeName', 'cardPaymentLinkUrl', 'cardCheckoutEnabled', 'shippingFeeInr', 'freeShippingThresholdInr', 'taxRatePercent', 'supportEmailPlaceholder', 'faqPolicy', 'shippingPolicy', 'returnsPolicy', 'cancellationPolicy', 'privacyPolicy', 'termsPolicy', 'updatedAt']) &&
                        isValidStoreConfig(incoming());
       allow delete: if false;
     }
@@ -255,7 +261,7 @@ service cloud.firestore {
                        incoming().keys().hasOnly(['name', 'slug', 'description', 'displayOrder', 'active', 'createdAt', 'updatedAt']) &&
                        isValidCollection(incoming());
       allow update: if isSignedIn() && isValidId(collectionId) && isAdmin() &&
-                       incoming().createdAt == existing().createdAt &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
                        isValidCollection(incoming());
       allow delete: if isSignedIn() && isValidId(collectionId) && isAdmin();
     }
@@ -267,7 +273,7 @@ service cloud.firestore {
                        incoming().keys().hasOnly(['name', 'category', 'description', 'fitType', 'fitNote', 'sizeChartSource', 'sizeMeasurements', 'priceInr', 'compareAtPriceInr', 'colors', 'colorImages', 'sizes', 'stockCount', 'imageUrls', 'fallbackKey', 'featured', 'newArrival', 'popularityScore', 'qikinkSkuPrefix', 'qikinkDesignId', 'active', 'createdAt', 'updatedAt']) &&
                        isValidProduct(incoming());
       allow update: if isSignedIn() && isValidId(productId) && isAdmin() &&
-                       incoming().createdAt == existing().createdAt &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
                        isValidProduct(incoming());
       allow delete: if isSignedIn() && isValidId(productId) && isAdmin();
     }
