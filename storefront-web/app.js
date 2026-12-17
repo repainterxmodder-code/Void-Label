@@ -987,7 +987,8 @@ async function addToCart(product, size, color, qty = 1) {
 
   const safeSize = size || product.sizes?.[0] || "M";
   const safeColor = color || primaryStudioColor(product) || product.colors?.[0] || "Obsidian";
-  const sku = `${product.qikinkSkuPrefix || "TVL"}-${safeSize}-${safeColor.slice(0, 3).toUpperCase()}`;
+  const prefix = (product.qikinkSkuPrefix || `TVL-${String(product.id || "GEN").slice(0, 6)}`).trim().toUpperCase();
+  const sku = `${prefix}-${safeColor.trim().slice(0, 3).toUpperCase()}-${safeSize.trim().toUpperCase()}`;
   const media = resolveProductMedia(product, safeColor);
   const firstImg = media.gallery[0]?.url || null;
 
