@@ -103,6 +103,7 @@
       <div class="tabbar-inner" id="admin-tabs">
         <button class="tab-btn active" data-tab="overview">OVERVIEW</button>
         <button class="tab-btn" data-tab="orders">ORDERS</button>
+        <button class="tab-btn" data-tab="funds">FUNDS RAISED</button>
         <button class="tab-btn" data-tab="fulfilment">FULFILMENT (POD)</button>
         <button class="tab-btn" data-tab="products">PRODUCTS &amp; COLLECTIONS</button>
         <button class="tab-btn" data-tab="customers">CUSTOMERS &amp; NEWSLETTER</button>
@@ -195,6 +196,92 @@
         </div>
 
         <div id="orders-list"></div>
+      </section>
+
+      <!-- TAB 2B: FUNDS RAISED -->
+      <section id="tab-funds" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <div class="mono muted">VERIFIED REAL-MONEY PAYMENTS (PAYMENT CONFIRMED ONLY)</div>
+            <h2>FUNDS RAISED</h2>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-export-funds-csv" class="btn">EXPORT CSV</button>
+          </div>
+        </div>
+
+        <div id="funds-kpis" class="kpi-grid"></div>
+
+        <div class="panel">
+          <div class="filter-bar">
+            <div style="flex:1; min-width:240px;">
+              <label class="field-label" for="funds-search">SEARCH BY NAME, EMAIL, ORDER #, OR PAYMENT REF</label>
+              <input type="search" id="funds-search" placeholder="e.g. Aarav, TVL-..., UTR / pay_..." />
+            </div>
+          </div>
+          <div class="chip-row" id="funds-method-chips">
+            <button class="chip active" data-funds-method="ALL">ALL PAID</button>
+            <button class="chip" data-funds-method="UPI">UPI</button>
+            <button class="chip" data-funds-method="CARD">CARD</button>
+            <button class="chip" data-funds-method="COD">COD COLLECTED</button>
+          </div>
+        </div>
+
+        <div id="funds-pending-panel" class="panel hidden">
+          <div class="section-head" style="margin-bottom:10px;">
+            <div>
+              <h3>AWAITING PAYMENT VERIFICATION (<span id="funds-pending-count">0</span>)</h3>
+              <div class="mono muted">NOT COUNTED IN FUNDS RAISED UNTIL YOU VERIFY &amp; MARK PAID</div>
+            </div>
+          </div>
+          <div id="funds-pending-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head" style="margin-bottom:12px;">
+            <div>
+              <h3>BY PERSON (<span id="funds-people-count">0</span>)</h3>
+              <div class="mono muted">UNIQUE BUYERS RANKED BY TOTAL CONFIRMED AMOUNT PAID</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>NAME</th>
+                  <th>CONTACT</th>
+                  <th>PAID ORDERS</th>
+                  <th>LAST PAYMENT</th>
+                  <th style="text-align:right;">AMOUNT PAID</th>
+                </tr>
+              </thead>
+              <tbody id="funds-people-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head" style="margin-bottom:12px;">
+            <div>
+              <h3>VERIFIED PAYMENT LEDGER (<span id="funds-orders-count">0</span>)</h3>
+              <div class="mono muted">EVERY CONFIRMED REAL-MONEY ORDER IN LIVE FIRESTORE</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DATE</th>
+                  <th>ORDER #</th>
+                  <th>NAME</th>
+                  <th>METHOD &amp; REF</th>
+                  <th style="text-align:right;">AMOUNT</th>
+                </tr>
+              </thead>
+              <tbody id="funds-orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 3: FULFILMENT (POD) -->
@@ -826,6 +913,6 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./app.js?v=20261215-2"></script>
+  <script type="module" src="./app.js?v=20261219-1"></script>
 </body>
 </html>

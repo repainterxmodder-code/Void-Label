@@ -470,7 +470,9 @@ const state = {
     podFilter: "ALL",
     productQuery: "",
     productCategory: "ALL",
-    customerQuery: ""
+    customerQuery: "",
+    fundsQuery: "",
+    fundsMethod: "ALL"
   },
   expandedCustomerIds: new Set(),
   editingSizeMeasurements: [],
@@ -481,6 +483,8 @@ const state = {
   editingColorImages: {},
   slugManuallyEdited: false,
   qikinkRelayUrl: localStorage.getItem("void_qikink_relay_url") || "",
+  dispatchingOrderId: null,
+  orderDispatchStatus: {},
   toastTimer: null
 };
 
@@ -995,6 +999,7 @@ function renderAll() {
   if (!state.user) return;
   renderOverviewTab();
   renderOrdersTab();
+  renderFundsRaisedTab();
   renderFulfilmentTab();
   renderProductsTab();
   renderCustomersTab();
@@ -1207,6 +1212,228 @@ function renderOrdersTab() {
     .join("");
 }
 
+function getFilteredPaidOrders() {
+  const q = String(state.filters.fundsQuery || "").trim().toLowerCase();
+  const method = state.filters.fundsMethod || "ALL";
+  return state.orders.filter((o) => {
+    if (o.paymentStatus !== "PAID") return false;
+    if (method !== "ALL" && String(o.paymentMethod || "").toUpperCase() !== method) return false;
+    if (q) {
+      const hay = [
+        o.customerName,
+        o.customerEmail,
+        o.customerPhone,
+        o.orderNumber,
+        o.paymentReference,
+        o.paymentMethod
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderFundsRaisedTab() {
+  const kpiEl = $("funds-kpis");
+  if (!kpiEl) return;
+
+  const allPaid = state.orders.filter((o) => o.paymentStatus === "PAID");
+  const filteredPaid = getFilteredPaidOrders();
+  const pendingOrders = state.orders.filter((o) => o.paymentStatus === "PENDING_VERIFICATION");
+
+  const totalRaisedAll = allPaid.reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
+  const totalRaisedFiltered = filteredPaid.reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
+  const pendingTotal = pendingOrders.reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
+
+  const buyerKeyFor = (o) => {
+    const email = String(o.customerEmail || "").trim().toLowerCase();
+    if (email) return `email:${email}`;
+    const phone = String(o.customerPhone || "").replace(/\D/g, "");
+    if (phone.length >= 10) return `phone:${phone.slice(-10)}`;
+    const uid = String(o.userId || "").trim();
+    if (uid) return `uid:${uid}`;
+    return `name:${String(o.customerName || "Unknown").trim().toLowerCase()}`;
+  };
+
+  const allPeopleKeys = new Set(allPaid.map(buyerKeyFor));
+
+  const peopleMap = new Map();
+  filteredPaid.forEach((o) => {
+    const key = buyerKeyFor(o);
+    const amount = Number(o.totalInr || 0);
+    const ts = o.paymentVerifiedAt || o.createdAt;
+    const ms = tsToMillis(ts);
+    const existing = peopleMap.get(key);
+    if (!existing) {
+      peopleMap.set(key, {
+        key,
+        name: String(o.customerName || "Customer").trim(),
+        email: String(o.customerEmail || "").trim(),
+        phone: String(o.customerPhone || "").trim(),
+        orderCount: 1,
+        totalInr: amount,
+        lastPaidTs: ts,
+        lastPaidMs: ms
+      });
+    } else {
+      existing.orderCount += 1;
+      existing.totalInr += amount;
+      if (ms > existing.lastPaidMs) {
+        existing.lastPaidMs = ms;
+        existing.lastPaidTs = ts;
+      }
+      if (!existing.name && o.customerName) existing.name = String(o.customerName).trim();
+      if (!existing.email && o.customerEmail) existing.email = String(o.customerEmail).trim();
+      if (!existing.phone && o.customerPhone) existing.phone = String(o.customerPhone).trim();
+    }
+  });
+
+  const people = Array.from(peopleMap.values()).sort((a, b) => b.totalInr - a.totalInr || b.lastPaidMs - a.lastPaidMs);
+
+  const upiCount = allPaid.filter((o) => String(o.paymentMethod || "").toUpperCase() === "UPI").length;
+  const cardCount = allPaid.filter((o) => String(o.paymentMethod || "").toUpperCase() === "CARD").length;
+  const codCount = allPaid.filter((o) => String(o.paymentMethod || "").toUpperCase() === "COD").length;
+
+  const isFiltered = Boolean(String(state.filters.fundsQuery || "").trim()) || state.filters.fundsMethod !== "ALL";
+  const kpis = [
+    {
+      label: "TOTAL FUNDS RAISED",
+      value: formatInr(isFiltered ? totalRaisedFiltered : totalRaisedAll),
+      sub: isFiltered ? `Showing filtered (All time ${formatInr(totalRaisedAll)})` : "Confirmed real-money orders"
+    },
+    {
+      label: "PAYING PEOPLE",
+      value: String(allPeopleKeys.size),
+      sub: "Unique buyers confirmed"
+    },
+    {
+      label: "VERIFIED PAID ORDERS",
+      value: String(allPaid.length),
+      sub: `${upiCount} UPI · ${cardCount} Card · ${codCount} COD`
+    },
+    {
+      label: "AWAITING VERIFICATION",
+      value: formatInr(pendingTotal),
+      sub: `${pendingOrders.length} order(s) not counted yet`
+    }
+  ];
+
+  kpiEl.innerHTML = kpis
+    .map(
+      (k) => `
+      <div class="kpi-card">
+        <div class="mono muted">${escapeHtml(k.label)}</div>
+        <div class="kpi-value">${escapeHtml(k.value)}</div>
+        <div class="mono muted" style="margin-top:4px;">${escapeHtml(k.sub)}</div>
+      </div>`
+    )
+    .join("");
+
+  const pendingPanel = $("funds-pending-panel");
+  if (pendingPanel) {
+    pendingPanel.classList.toggle("hidden", pendingOrders.length === 0);
+    $("funds-pending-count").textContent = String(pendingOrders.length);
+    $("funds-pending-list").innerHTML = pendingOrders
+      .slice(0, 10)
+      .map(
+        (o) => `
+        <div class="order-item-row" style="margin-bottom:8px;">
+          <div>
+            <strong>${escapeHtml(o.customerName || "Customer")}</strong> · ${escapeHtml(o.orderNumber)}<br />
+            <span class="mono muted">${escapeHtml(o.paymentMethod || "UPI")} · Ref: ${escapeHtml(
+          o.paymentReference || "NONE"
+        )} · ${formatTimestamp(o.createdAt)}</span>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <strong>${formatInr(o.totalInr)}</strong>
+            <button type="button" class="btn btn-primary btn-sm" data-manage-order="${escapeHtml(o.id)}">VERIFY PAYMENT</button>
+          </div>
+        </div>`
+      )
+      .join("");
+  }
+
+  $("funds-people-count").textContent = String(people.length);
+  $("funds-people-tbody").innerHTML =
+    people.length === 0
+      ? `<tr><td colspan="5" class="muted">No confirmed real-money payments yet. Once you confirm a payment (Payment Status → Payment Confirmed), the buyer's name and amount appear here automatically.</td></tr>`
+      : people
+          .map(
+            (p) => `
+        <tr>
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td class="mono muted">${escapeHtml(p.email || "—")}${p.phone ? `<br />${escapeHtml(p.phone)}` : ""}</td>
+          <td class="mono">${p.orderCount}</td>
+          <td class="mono muted">${formatTimestamp(p.lastPaidTs)}</td>
+          <td style="text-align:right;"><strong>${formatInr(p.totalInr)}</strong></td>
+        </tr>`
+          )
+          .join("");
+
+  $("funds-orders-count").textContent = String(filteredPaid.length);
+  const sortedPaid = [...filteredPaid].sort(
+    (a, b) => tsToMillis(b.paymentVerifiedAt || b.createdAt) - tsToMillis(a.paymentVerifiedAt || a.createdAt)
+  );
+  $("funds-orders-tbody").innerHTML =
+    sortedPaid.length === 0
+      ? `<tr><td colspan="5" class="muted">No matching confirmed payments.</td></tr>`
+      : sortedPaid
+          .map(
+            (o) => `
+        <tr>
+          <td class="mono muted">${formatTimestamp(o.paymentVerifiedAt || o.createdAt)}</td>
+          <td class="mono"><strong>${escapeHtml(o.orderNumber)}</strong></td>
+          <td><strong>${escapeHtml(o.customerName || "Customer")}</strong></td>
+          <td class="mono muted">${escapeHtml(o.paymentMethod || "—")}${
+              o.paymentReference ? `<br />Ref: ${escapeHtml(o.paymentReference)}` : ""
+            }</td>
+          <td style="text-align:right;"><strong>${formatInr(o.totalInr)}</strong></td>
+        </tr>`
+          )
+          .join("");
+}
+
+function exportFundsRaisedCsv() {
+  const rowsData = getFilteredPaidOrders();
+  if (rowsData.length === 0) {
+    showToast("No confirmed payments to export yet.");
+    return;
+  }
+  const csvEsc = (v) => {
+    const raw = String(v ?? "");
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const rows = [["date_verified", "order_number", "name", "email", "phone", "method", "payment_reference", "amount_inr"].join(",")];
+  rowsData.forEach((o) => {
+    rows.push(
+      [
+        formatTimestamp(o.paymentVerifiedAt || o.createdAt),
+        o.orderNumber,
+        o.customerName,
+        o.customerEmail,
+        o.customerPhone,
+        o.paymentMethod,
+        o.paymentReference,
+        Math.round(Number(o.totalInr || 0))
+      ]
+        .map(csvEsc)
+        .join(",")
+    );
+  });
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "the_void_label_funds_raised.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${rowsData.length} confirmed payment(s) to CSV`);
+}
+
 function isOrderPaymentEligibleForPod(order) {
   return order.paymentStatus === "PAID" || order.paymentStatus === "COD_PENDING";
 }
@@ -1342,6 +1569,29 @@ function renderFulfilmentTab() {
         o.fulfillmentStatus !== "CANCELLED" &&
         o.fulfillmentStatus !== "DELIVERED";
 
+      const isDispatching = state.dispatchingOrderId === o.id;
+      const inlineNote = state.orderDispatchStatus[o.id];
+      const persistedErr = o.qikinkSyncStatus === "FAILED" && o.qikinkLastError ? String(o.qikinkLastError) : "";
+      const cardStatusHtml = inlineNote
+        ? `<div class="mono" style="margin-top:8px; padding:8px 10px; border-radius:4px; font-size:12px; border:1px solid ${
+            inlineNote.type === "error"
+              ? "var(--void-red)"
+              : inlineNote.type === "success"
+              ? "var(--void-green)"
+              : "var(--void-border)"
+          }; color:${
+            inlineNote.type === "error"
+              ? "var(--void-red)"
+              : inlineNote.type === "success"
+              ? "var(--void-green)"
+              : "var(--void-ink)"
+          };">${escapeHtml(inlineNote.text)}</div>`
+        : persistedErr
+        ? `<div class="mono" style="margin-top:8px; padding:8px 10px; border-radius:4px; font-size:12px; border:1px solid var(--void-red); color:var(--void-red);">QIKINK ERROR: ${escapeHtml(
+            persistedErr
+          )}</div>`
+        : "";
+
       return `
       <div class="order-card">
         <div class="order-card-head">
@@ -1370,7 +1620,9 @@ function renderFulfilmentTab() {
             <button class="btn btn-sm" data-copy-qikink-json="${escapeHtml(o.id)}">COPY QIKINK JSON</button>
             ${
               hasRelay && canQueue
-                ? `<button class="btn btn-primary btn-sm" data-dispatch-qikink="${escapeHtml(o.id)}">SEND TO QIKINK API</button>`
+                ? `<button class="btn btn-primary btn-sm" data-dispatch-qikink="${escapeHtml(o.id)}" ${
+                    isDispatching ? "disabled" : ""
+                  }>${isDispatching ? "SENDING TO QIKINK..." : "SEND TO QIKINK API"}</button>`
                 : ""
             }
             ${
@@ -1383,6 +1635,7 @@ function renderFulfilmentTab() {
             <button class="btn btn-primary btn-sm" data-manage-order="${escapeHtml(o.id)}">UPDATE SHIPMENT</button>
           </div>
         </div>
+        ${cardStatusHtml}
       </div>`;
     })
     .join("");
@@ -1839,7 +2092,19 @@ async function testQikinkRelayConnection() {
   if (!baseUrl) return;
   const msgEl = $("qikink-relay-msg");
   const badgeEl = $("qikink-relay-status");
+  const testBtn = $("btn-test-qikink-relay");
   if (!state.user) return;
+
+  if (testBtn) {
+    testBtn.disabled = true;
+    testBtn.textContent = "CONNECTING...";
+  }
+  if (msgEl) {
+    msgEl.textContent = "Connecting to Qikink relay (first request on free hosting can take ~30s)...";
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
 
   try {
     const idToken = await state.user.getIdToken();
@@ -1848,7 +2113,8 @@ async function testQikinkRelayConnection() {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`
-      }
+      },
+      signal: controller.signal
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok || !data.ok) {
@@ -1863,25 +2129,56 @@ async function testQikinkRelayConnection() {
     }
     showToast(data.message || "Qikink API connected!");
   } catch (err) {
+    const errText = err?.name === "AbortError" ? "Request timed out after 60s (Render may still be waking up — tap TEST CONNECTION again)." : err.message;
     if (badgeEl) {
       badgeEl.textContent = "RELAY ERROR";
       badgeEl.className = "badge badge-failed";
     }
     if (msgEl) {
-      msgEl.textContent = `Connection failed: ${err.message}`;
+      msgEl.textContent = `Connection failed: ${errText}`;
     }
-    showDashboardError(`Qikink test failed: ${err.message}`);
+    showDashboardError(`Qikink test failed: ${errText}`);
+  } finally {
+    clearTimeout(timeoutId);
+    if (testBtn) {
+      testBtn.disabled = false;
+      testBtn.textContent = "TEST CONNECTION";
+    }
   }
 }
 
 async function dispatchOrderToQikinkRelay(orderId) {
   const baseUrl = String(state.qikinkRelayUrl || "").trim().replace(/\/+$/, "");
   const order = state.orders.find((o) => o.id === orderId);
-  if (!baseUrl || !order || !state.user) return;
+  if (!state.user || !order) return;
+  if (!baseUrl) {
+    showDashboardError("Qikink Relay URL is not saved. Paste your Render URL above and click SAVE URL.");
+    return;
+  }
   if (!isOrderPaymentEligibleForPod(order)) {
     showDashboardError(`Confirm payment (or COD) for ${order.orderNumber} before sending to Qikink.`);
     return;
   }
+  if (state.dispatchingOrderId) {
+    showToast("Already sending an order to Qikink — please wait...");
+    return;
+  }
+
+  showDashboardError("");
+  state.dispatchingOrderId = orderId;
+  state.orderDispatchStatus[orderId] = {
+    type: "pending",
+    text: "Sending to Qikink API... (if Render just woke up, this can take ~30–45s)"
+  };
+  const msgEl = $("qikink-relay-msg");
+  if (msgEl) {
+    msgEl.textContent = `Sending ${order.orderNumber} to Qikink API...`;
+  }
+  renderFulfilmentTab();
+  showToast(`Sending ${order.orderNumber} to Qikink...`);
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
 
   try {
     const idToken = await state.user.getIdToken();
@@ -1891,15 +2188,36 @@ async function dispatchOrderToQikinkRelay(orderId) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`
       },
-      body: JSON.stringify({ orderId })
+      body: JSON.stringify({ orderId }),
+      signal: controller.signal
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok || !data.ok) {
       throw new Error(data.error || `HTTP ${resp.status}`);
     }
-    showToast(`${order.orderNumber} sent to Qikink (${data.environment}): Ref ${data.externalOrderRef}`);
+    const okMsg = `${order.orderNumber} sent to Qikink (${data.environment}): Ref ${data.externalOrderRef}`;
+    state.orderDispatchStatus[orderId] = { type: "success", text: okMsg };
+    if (msgEl) msgEl.textContent = okMsg;
+    showToast(okMsg);
   } catch (err) {
-    showDashboardError(`Qikink dispatch failed: ${err.message}`);
+    const errText =
+      err?.name === "AbortError"
+        ? "Timed out after 60s (Render may still be waking up — wait 10s and try again)."
+        : err.message;
+    const fullErr = `Qikink dispatch failed: ${errText}`;
+    state.orderDispatchStatus[orderId] = { type: "error", text: fullErr };
+    if (msgEl) msgEl.textContent = fullErr;
+    if (state.filters.podFilter === "AWAITING") {
+      state.filters.podFilter = "ALL";
+      document.querySelectorAll("#fulfilment-filter-chips .chip").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.pod === "ALL");
+      });
+    }
+    showDashboardError(fullErr);
+  } finally {
+    clearTimeout(timeoutId);
+    state.dispatchingOrderId = null;
+    renderFulfilmentTab();
   }
 }
 
@@ -2827,6 +3145,20 @@ function wireEvents() {
     renderOrdersTab();
   });
 
+  $("funds-search").addEventListener("input", (e) => {
+    state.filters.fundsQuery = e.target.value;
+    renderFundsRaisedTab();
+  });
+  $("funds-method-chips").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-funds-method]");
+    if (!chip) return;
+    state.filters.fundsMethod = chip.dataset.fundsMethod;
+    $("funds-method-chips")
+      .querySelectorAll(".chip")
+      .forEach((c) => c.classList.toggle("active", c === chip));
+    renderFundsRaisedTab();
+  });
+
   $("fulfilment-filter-chips").addEventListener("click", (e) => {
     const chip = e.target.closest("[data-pod]");
     if (!chip) return;
@@ -2952,6 +3284,7 @@ function wireEvents() {
 
   $("storefront-config-form").addEventListener("submit", saveStorefrontConfigForm);
   $("btn-export-subscribers").addEventListener("click", exportSubscribersCsv);
+  $("btn-export-funds-csv").addEventListener("click", exportFundsRaisedCsv);
   $("btn-export-qikink-csv").addEventListener("click", exportQikinkOrdersCsv);
   $("btn-save-qikink-relay").addEventListener("click", saveQikinkRelayUrl);
   $("btn-test-qikink-relay").addEventListener("click", testQikinkRelayConnection);

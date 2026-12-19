@@ -18,8 +18,20 @@ const QIKINK_BASE_URL = QIKINK_SANDBOX ? "https://sandbox.qikink.com" : "https:/
 const QIKINK_CLIENT_ID = (process.env.QIKINK_CLIENT_ID || "").trim();
 const QIKINK_CLIENT_SECRET = (process.env.QIKINK_CLIENT_SECRET || "").trim();
 
+function loadServiceAccountCredential() {
+  const raw = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
+  if (!raw) return null;
+  const jsonText = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
+  return admin.credential.cert(JSON.parse(jsonText));
+}
+
+const serviceAccountCred = loadServiceAccountCredential();
 if (!admin.apps.length) {
-  admin.initializeApp({ projectId: PROJECT_ID });
+  admin.initializeApp(
+    serviceAccountCred
+      ? { credential: serviceAccountCred, projectId: PROJECT_ID }
+      : { projectId: PROJECT_ID }
+  );
 }
 
 const db = admin.firestore();
@@ -168,12 +180,14 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
-    if (req.method === "GET" && url.pathname === "/health") {
+    if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       sendJson(res, 200, {
         ok: true,
+        service: "void-qikink-relay",
         sandbox: QIKINK_SANDBOX,
         qikinkBaseUrl: QIKINK_BASE_URL,
-        credentialsConfigured: Boolean(QIKINK_CLIENT_ID && QIKINK_CLIENT_SECRET)
+        credentialsConfigured: Boolean(QIKINK_CLIENT_ID && QIKINK_CLIENT_SECRET),
+        firebaseCredentialMode: serviceAccountCred ? "service_account" : "adc"
       }, origin);
       return;
     }
@@ -237,6 +251,7 @@ const server = http.createServer(async (req, res) => {
         const errMsg = qkData?.message || qkData?.error || `Qikink HTTP ${qkResp.status}`;
         await orderRef.update({
           qikinkSyncStatus: "FAILED",
+          qikinkLastError: String(errMsg).slice(0, 300),
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
         await db.collection("admin_audit_logs").add({
@@ -268,6 +283,7 @@ const server = http.createServer(async (req, res) => {
 
       await orderRef.update({
         qikinkSyncStatus: "QUEUED",
+        qikinkLastError: admin.firestore.FieldValue.delete(),
         fulfillmentStatus: nextStage,
         submittedToFulfilmentAt: order.submittedToFulfilmentAt || admin.firestore.FieldValue.serverTimestamp(),
         statusHistory: history.slice(-40),
