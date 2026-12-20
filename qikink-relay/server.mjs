@@ -128,12 +128,15 @@ async function fetchQikinkAccessToken(forceRefresh = false) {
 }
 
 function buildQikinkPayload(order) {
-  const rawOrderNum = String(order.orderNumber || order.id || "").replace(/[^A-Za-z0-9_-]/g, "");
-  const orderNumber = (rawOrderNum || `TVL${Date.now()}`).slice(0, 15);
+  const rawOrderNum = String(order.orderNumber || order.id || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const orderNumber = (rawOrderNum.length > 15
+    ? `${rawOrderNum.slice(0, 3)}${rawOrderNum.slice(-12)}`
+    : rawOrderNum || `TVL${String(Date.now()).slice(-12)}`
+  ).slice(0, 15);
   const fullName = String(order.customerName || "Customer").trim();
   const nameParts = fullName.split(/\s+/);
   const firstName = nameParts[0] || "Customer";
-  const lastName = nameParts.slice(1).join(" ") || "-";
+  const lastName = nameParts.slice(1).join(" ") || "";
   const digits = String(order.customerPhone || "").replace(/\D/g, "");
   const phone10 = digits.length >= 10 ? digits.slice(-10) : digits;
 
