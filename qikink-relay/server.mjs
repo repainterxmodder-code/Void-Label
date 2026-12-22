@@ -17,6 +17,8 @@ const QIKINK_SANDBOX = String(process.env.QIKINK_SANDBOX_MODE || "true").toLower
 const QIKINK_BASE_URL = QIKINK_SANDBOX ? "https://sandbox.qikink.com" : "https://api.qikink.com";
 const QIKINK_CLIENT_ID = (process.env.QIKINK_CLIENT_ID || "").trim();
 const QIKINK_CLIENT_SECRET = (process.env.QIKINK_CLIENT_SECRET || "").trim();
+const QIKINK_SANDBOX_SKU = (process.env.QIKINK_SANDBOX_SKU || "USs-Wh-M").trim();
+const SANDBOX_FALLBACK_IMAGE_URL = "https://thevoidlabel.web.app/assets/img_basic_tee_ivory_1796746515669.jpg";
 
 function loadServiceAccountCredential() {
   const raw = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
@@ -140,14 +142,44 @@ function buildQikinkPayload(order) {
   const digits = String(order.customerPhone || "").replace(/\D/g, "");
   const phone10 = digits.length >= 10 ? digits.slice(-10) : digits;
 
-  const lineItems = (Array.isArray(order.items) ? order.items : []).map((item) => ({
-    search_from_my_products: 1,
-    sku: String(item.qikinkSkuMapping || "").trim(),
-    quantity: String(Math.max(1, Math.trunc(Number(item.quantity || 1)))),
-    price: String(Math.max(1, Math.round(Number(item.unitPriceInr || 0))))
-  }));
+  const rawItems = Array.isArray(order.items) ? order.items : [];
+  const lineItems = rawItems.map((item, idx) => {
+    const quantity = String(Math.max(1, Math.trunc(Number(item.quantity || 1))));
+    const price = String(Math.max(1, Math.round(Number(item.unitPriceInr || 0))));
+    if (QIKINK_SANDBOX) {
+      const candidateImg = String(item.imageUrl || item.thumbnailUrl || "").trim();
+      const imageUrl = /^https:\/\//i.test(candidateImg) ? candidateImg : SANDBOX_FALLBACK_IMAGE_URL;
+      const designCode =
+        String(item.qikinkDesignMapping || `TVLSANDBOX${idx + 1}`)
+          .replace(/[^A-Za-z0-9]/g, "")
+          .slice(0, 24) || `TVLSANDBOX${idx + 1}`;
+      return {
+        search_from_my_products: 0,
+        sku: QIKINK_SANDBOX_SKU,
+        quantity,
+        price,
+        print_type_id: 1,
+        designs: [
+          {
+            design_code: designCode,
+            width_inches: "10",
+            height_inches: "10",
+            placement_sku: "fr",
+            design_link: imageUrl,
+            mockup_link: imageUrl
+          }
+        ]
+      };
+    }
+    return {
+      search_from_my_products: 1,
+      sku: String(item.qikinkSkuMapping || "").trim(),
+      quantity,
+      price
+    };
+  });
 
-  if (lineItems.length === 0 || lineItems.some((li) => !li.sku)) {
+  if (lineItems.length === 0 || (!QIKINK_SANDBOX && lineItems.some((li) => !li.sku))) {
     throw new Error("Every line item must have a mapped Qikink SKU before dispatching to Qikink.");
   }
 
